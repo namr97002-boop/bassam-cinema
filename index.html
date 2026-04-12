@@ -12,19 +12,6 @@
     <link rel="icon" type="image/png" sizes="512x512" href="https://i.postimg.cc/GpdyCLW6/1775928506232.png">
     <link rel="apple-touch-icon" href="https://i.postimg.cc/q7FJkFcH/trashed-1778354002-images.jpg">
     <title>د. بسام العامري | النظام السينمائي الذهبي</title>
-</head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#0a0a0f">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="د. بسام العامري">
-    <link rel="manifest" href="manifest.json">
-    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-    <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png">
-    <link rel="apple-touch-icon" href="/icons/icon-192.png">
-    <link rel="apple-touch-icon" href="https://via.placeholder.com/192/d4af37/ffffff?text=FK">
-    <title>د. بسام العامري | النظام السينمائي الذهبي</title>
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
@@ -2427,6 +2414,65 @@ function playWelcomeGreeting() {
         }
     }
     
+    // تحديث الفواتير القديمة وإضافة firebaseKey إليها
+    async function updateOldInvoicesWithFirebaseKeys() {
+        if (!firebaseInitialized || !database || !isOnline) return;
+        
+        try {
+            // تحديث فواتير البيع
+            const salesSnapshot = await database.ref('sales').once('value');
+            const salesData = salesSnapshot.val();
+            if (salesData) {
+                const localSales = loadFromLocalStorage(STORAGE_KEYS.SALES, []);
+                let updated = false;
+                for (const [key, value] of Object.entries(salesData)) {
+                    const localIndex = localSales.findIndex(s => s.timestamp === value.timestamp);
+                    if (localIndex !== -1 && !localSales[localIndex].firebaseKey) {
+                        localSales[localIndex].firebaseKey = key;
+                        updated = true;
+                    }
+                }
+                if (updated) saveToLocalStorage(STORAGE_KEYS.SALES, localSales);
+            }
+            
+            // تحديث فواتير الشراء
+            const purchasesSnapshot = await database.ref('purchases').once('value');
+            const purchasesData = purchasesSnapshot.val();
+            if (purchasesData) {
+                const localPurchases = loadFromLocalStorage(STORAGE_KEYS.PURCHASES, []);
+                let updated = false;
+                for (const [key, value] of Object.entries(purchasesData)) {
+                    const localIndex = localPurchases.findIndex(p => p.timestamp === value.timestamp);
+                    if (localIndex !== -1 && !localPurchases[localIndex].firebaseKey) {
+                        localPurchases[localIndex].firebaseKey = key;
+                        updated = true;
+                    }
+                }
+                if (updated) saveToLocalStorage(STORAGE_KEYS.PURCHASES, localPurchases);
+            }
+            
+            // تحديث فواتير المرتجعات
+            const returnsSnapshot = await database.ref('returns').once('value');
+            const returnsData = returnsSnapshot.val();
+            if (returnsData) {
+                const localReturns = loadFromLocalStorage(STORAGE_KEYS.RETURNS, []);
+                let updated = false;
+                for (const [key, value] of Object.entries(returnsData)) {
+                    const localIndex = localReturns.findIndex(r => r.timestamp === value.timestamp);
+                    if (localIndex !== -1 && !localReturns[localIndex].firebaseKey) {
+                        localReturns[localIndex].firebaseKey = key;
+                        updated = true;
+                    }
+                }
+                if (updated) saveToLocalStorage(STORAGE_KEYS.RETURNS, localReturns);
+            }
+            
+            console.log("✅ تم تحديث الفواتير القديمة بمفاتيح Firebase");
+        } catch(e) {
+            console.warn("Failed to update old invoices:", e);
+        }
+    }
+    
     async function loadInventory() {
         let localInventory = loadFromLocalStorage(STORAGE_KEYS.INVENTORY, []);
         
@@ -2479,7 +2525,10 @@ function playWelcomeGreeting() {
                 const snapshot = await database.ref('sales').once('value');
                 const firebaseData = snapshot.val();
                 if (firebaseData) {
-                    const firebaseSales = Object.values(firebaseData);
+                    const firebaseSales = [];
+                    for (const [key, value] of Object.entries(firebaseData)) {
+                        firebaseSales.push({ ...value, firebaseKey: key });
+                    }
                     if (firebaseSales.length > 0) {
                         saveToLocalStorage(STORAGE_KEYS.SALES, firebaseSales);
                         return firebaseSales;
@@ -2501,7 +2550,10 @@ function playWelcomeGreeting() {
                 const snapshot = await database.ref('purchases').once('value');
                 const firebaseData = snapshot.val();
                 if (firebaseData) {
-                    const firebasePurchases = Object.values(firebaseData);
+                    const firebasePurchases = [];
+                    for (const [key, value] of Object.entries(firebaseData)) {
+                        firebasePurchases.push({ ...value, firebaseKey: key });
+                    }
                     if (firebasePurchases.length > 0) {
                         saveToLocalStorage(STORAGE_KEYS.PURCHASES, firebasePurchases);
                         return firebasePurchases;
@@ -2523,7 +2575,10 @@ function playWelcomeGreeting() {
                 const snapshot = await database.ref('returns').once('value');
                 const firebaseData = snapshot.val();
                 if (firebaseData) {
-                    const firebaseReturns = Object.values(firebaseData);
+                    const firebaseReturns = [];
+                    for (const [key, value] of Object.entries(firebaseData)) {
+                        firebaseReturns.push({ ...value, firebaseKey: key });
+                    }
                     if (firebaseReturns.length > 0) {
                         saveToLocalStorage(STORAGE_KEYS.RETURNS, firebaseReturns);
                         return firebaseReturns;
@@ -2547,7 +2602,6 @@ function playWelcomeGreeting() {
             try {
                 const newRef = database.ref(path).push();
                 await newRef.set(newDataWithKey);
-                // Save the firebase key back to local storage
                 newDataWithKey.firebaseKey = newRef.key;
                 const updatedLocal = loadFromLocalStorage(localKey, []);
                 const index = updatedLocal.findIndex(item => item.timestamp === data.timestamp);
@@ -2696,7 +2750,7 @@ function playWelcomeGreeting() {
         }
     }
     
-    // ========== DELETE INVOICE FUNCTION ==========
+    // ========== دالة حذف فاتورة فردية ==========
     async function deleteInvoice(type, invoiceData, index) {
         if (!confirm(`⚠️ هل أنت متأكد من حذف فاتورة ${type === 'sale' ? 'البيع' : (type === 'purchase' ? 'الشراء' : 'المرتجع')}؟\nهذا الإجراء لا يمكن التراجع عنه!`)) {
             return;
@@ -2705,7 +2759,7 @@ function playWelcomeGreeting() {
         showMsg('🗑️ جاري حذف الفاتورة...', 'info');
         
         try {
-            // 1. Restore inventory if needed (for sales or returns)
+            // 1. استعادة المخزون إذا لزم الأمر (للمبيعات أو المرتجعات)
             if (type === 'sale' && invoiceData.items) {
                 for (const item of invoiceData.items) {
                     const invIndex = inventoryData.findIndex(inv => inv.name === item.name);
@@ -2715,7 +2769,6 @@ function playWelcomeGreeting() {
                 }
                 saveToLocalStorage(STORAGE_KEYS.INVENTORY, inventoryData);
                 
-                // Update Firebase inventory
                 if (firebaseInitialized && database && isOnline) {
                     for (const item of invoiceData.items) {
                         try {
@@ -2731,7 +2784,7 @@ function playWelcomeGreeting() {
                     }
                 }
             } else if (type === 'return' && invoiceData.items) {
-                // For returns: subtract quantities back from inventory (opposite of adding)
+                // للمرتجعات: نطرح الكميات من المخزون (عكس الإضافة)
                 for (const item of invoiceData.items) {
                     const invIndex = inventoryData.findIndex(inv => inv.name === item.name);
                     if (invIndex !== -1) {
@@ -2756,7 +2809,7 @@ function playWelcomeGreeting() {
                 }
             }
             
-            // 2. Remove from LocalStorage
+            // 2. الحذف من LocalStorage
             let localData = [];
             let storageKey = '';
             if (type === 'sale') {
@@ -2770,32 +2823,47 @@ function playWelcomeGreeting() {
                 storageKey = STORAGE_KEYS.RETURNS;
             }
             
-            // Find and remove by timestamp (unique identifier)
             const newLocalData = localData.filter(item => item.timestamp !== invoiceData.timestamp);
             saveToLocalStorage(storageKey, newLocalData);
             
-            // 3. Remove from Firebase if key exists
+            // 3. الحذف من Firebase إذا كان لدينا المفتاح
             if (firebaseInitialized && database && isOnline && invoiceData.firebaseKey) {
                 try {
-                    await database.ref(`${type === 'sale' ? 'sales' : (type === 'purchase' ? 'purchases' : 'returns')}/${invoiceData.firebaseKey}`).remove();
+                    const firebasePath = type === 'sale' ? 'sales' : (type === 'purchase' ? 'purchases' : 'returns');
+                    await database.ref(`${firebasePath}/${invoiceData.firebaseKey}`).remove();
                     showMsg('✅ تم حذف الفاتورة من السحاب والمحلي بنجاح', 'success');
                 } catch(e) {
                     console.warn("Failed to delete from Firebase:", e);
                     showMsg('✅ تم حذف الفاتورة محلياً (فشل الحذف من السحاب)', 'warning');
                 }
+            } else if (firebaseInitialized && database && isOnline && !invoiceData.firebaseKey) {
+                // محاولة البحث عن الفاتورة في Firebase باستخدام timestamp
+                try {
+                    const firebasePath = type === 'sale' ? 'sales' : (type === 'purchase' ? 'purchases' : 'returns');
+                    const snapshot = await database.ref(firebasePath).orderByChild('timestamp').equalTo(invoiceData.timestamp).once('value');
+                    const data = snapshot.val();
+                    if (data) {
+                        const key = Object.keys(data)[0];
+                        await database.ref(`${firebasePath}/${key}`).remove();
+                        showMsg('✅ تم حذف الفاتورة من السحاب والمحلي بنجاح', 'success');
+                    } else {
+                        showMsg('✅ تم حذف الفاتورة محلياً', 'success');
+                    }
+                } catch(e) {
+                    showMsg('✅ تم حذف الفاتورة محلياً', 'success');
+                }
             } else {
                 showMsg('✅ تم حذف الفاتورة محلياً بنجاح', 'success');
             }
             
-            // 4. Reload data and refresh UI
+            // 4. إعادة تحميل البيانات وتحديث الواجهة
             await loadAllData();
             if (statsVisible) updateQuickStats();
             refreshStock();
             
-            // Close modal if open and refresh the current report view
+            // إغلاق النافذة إذا كانت مفتوحة وتحديث التقرير الحالي
             const reportModal = document.getElementById('reportModal');
             if (reportModal.style.display === 'flex') {
-                // Re-run the current report function to refresh the view
                 const modalTitle = document.getElementById('modalTitle').innerText;
                 if (modalTitle.includes('المبيعات')) {
                     await showAllSalesReport();
@@ -2803,11 +2871,10 @@ function playWelcomeGreeting() {
                     await showAllPurchasesReport();
                 } else if (modalTitle.includes('المرتجعات')) {
                     await showReturnsReport();
-                } else if (modalTitle.includes('تعاملات العميل')) {
-                    // Extract customer name from title if needed, but for simplicity just close
-                    reportModal.style.display = 'none';
                 } else if (modalTitle.includes('تقرير اليوم')) {
                     await showTodayReport();
+                } else if (modalTitle.includes('تعاملات العميل')) {
+                    reportModal.style.display = 'none';
                 } else {
                     reportModal.style.display = 'none';
                 }
@@ -3102,8 +3169,8 @@ function playWelcomeGreeting() {
                             <td>${itemIdx + 1}</td>
                             <td><i class="fas fa-capsules"></i> ${item.name}</td>
                             <td>${item.quantity}</td>
-                            <td>${(item.price || 0).toLocaleString()} ريال</td>
-                            <td style="color: #f39c12; font-weight: bold;">${(item.total || (item.quantity * item.price)).toLocaleString()} ريال</td>
+                            <td>${(item.price || 0).toLocaleString()} ريال}-
+                            <td style="color: #f39c12; font-weight: bold;">${(item.total || (item.quantity * item.price)).toLocaleString()} ريال}-
                         </tr>
                     `;
                 });
@@ -3243,8 +3310,8 @@ function playWelcomeGreeting() {
                     <tr>
                         <td style="color: #ffd700; font-weight: bold;">${idx + 1}</td>
                         <td><i class="fas fa-user-circle"></i> ${customer.name}</td>
-                        <td style="color: #96c93d; font-weight: bold;">${customer.quantity.toLocaleString()} وحدة</td>
-                        <td>${percentage}%</td>
+                        <td style="color: #96c93d; font-weight: bold;">${customer.quantity.toLocaleString()} وحدة}-
+                        <td>${percentage}%}-
                     </tr>
                 `;
             });
@@ -3384,30 +3451,45 @@ function playWelcomeGreeting() {
             
             const localSales = loadFromLocalStorage(STORAGE_KEYS.SALES, []);
             for (const sale of localSales) {
-                const snapshot = await database.ref('sales').orderByChild('timestamp').equalTo(sale.timestamp).once('value');
-                if (!snapshot.exists()) {
-                    const newRef = await database.ref('sales').push(sale);
-                    sale.firebaseKey = newRef.key;
+                if (!sale.firebaseKey) {
+                    const snapshot = await database.ref('sales').orderByChild('timestamp').equalTo(sale.timestamp).once('value');
+                    if (!snapshot.exists()) {
+                        const newRef = await database.ref('sales').push(sale);
+                        sale.firebaseKey = newRef.key;
+                    } else {
+                        const data = snapshot.val();
+                        sale.firebaseKey = Object.keys(data)[0];
+                    }
                 }
             }
             saveToLocalStorage(STORAGE_KEYS.SALES, localSales);
             
             const localPurchases = loadFromLocalStorage(STORAGE_KEYS.PURCHASES, []);
             for (const purchase of localPurchases) {
-                const snapshot = await database.ref('purchases').orderByChild('timestamp').equalTo(purchase.timestamp).once('value');
-                if (!snapshot.exists()) {
-                    const newRef = await database.ref('purchases').push(purchase);
-                    purchase.firebaseKey = newRef.key;
+                if (!purchase.firebaseKey) {
+                    const snapshot = await database.ref('purchases').orderByChild('timestamp').equalTo(purchase.timestamp).once('value');
+                    if (!snapshot.exists()) {
+                        const newRef = await database.ref('purchases').push(purchase);
+                        purchase.firebaseKey = newRef.key;
+                    } else {
+                        const data = snapshot.val();
+                        purchase.firebaseKey = Object.keys(data)[0];
+                    }
                 }
             }
             saveToLocalStorage(STORAGE_KEYS.PURCHASES, localPurchases);
             
             const localReturns = loadFromLocalStorage(STORAGE_KEYS.RETURNS, []);
             for (const ret of localReturns) {
-                const snapshot = await database.ref('returns').orderByChild('timestamp').equalTo(ret.timestamp).once('value');
-                if (!snapshot.exists()) {
-                    const newRef = await database.ref('returns').push(ret);
-                    ret.firebaseKey = newRef.key;
+                if (!ret.firebaseKey) {
+                    const snapshot = await database.ref('returns').orderByChild('timestamp').equalTo(ret.timestamp).once('value');
+                    if (!snapshot.exists()) {
+                        const newRef = await database.ref('returns').push(ret);
+                        ret.firebaseKey = newRef.key;
+                    } else {
+                        const data = snapshot.val();
+                        ret.firebaseKey = Object.keys(data)[0];
+                    }
                 }
             }
             saveToLocalStorage(STORAGE_KEYS.RETURNS, localReturns);
@@ -3989,6 +4071,9 @@ function playWelcomeGreeting() {
         customersList = await loadCustomers();
         returnsData = await loadReturns();
         
+        // تحديث الفواتير القديمة بمفاتيح Firebase
+        await updateOldInvoicesWithFirebaseKeys();
+        
         refreshInventorySelects();
         updateCustomerArea();
         refreshStock();
@@ -4158,7 +4243,7 @@ function playWelcomeGreeting() {
         
         let itemsHtml = '';
         invoiceData.items.forEach((item, idx) => {
-            itemsHtml += `<tr><td style="padding:10px;">${idx+1}</td><td>${item.name}</td><td>${item.quantity}</td><td>${item.price.toLocaleString()}</td><td style="color:#ffd700; font-weight:bold;">${item.total.toLocaleString()} ريال</td></tr>`;
+            itemsHtml += `<tr><td style="padding:10px;">${idx+1}</td><td>${item.name}</td><td>${item.quantity}</td><td>${item.price.toLocaleString()}</td><td style="color:#ffd700; font-weight:bold;">${item.total.toLocaleString()} ريال</tr>`;
         });
         
         const previewHtml = `
@@ -4171,7 +4256,7 @@ function playWelcomeGreeting() {
             <table class="preview-table">
                 <thead><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
                 <tbody>${itemsHtml}</tbody>
-               </table>
+            </table>
             <div class="preview-total">
                 <h3>الإجمالي الكلي: ${invoiceData.total.toLocaleString()} ريال</h3>
             </div>
@@ -4865,7 +4950,7 @@ function playWelcomeGreeting() {
         await syncAllData();
     }
 
-    // ========== دوال الحذف الجديدة مع طلب كلمة السر "شر" ==========
+    // ========== دوال الحذف الجماعي مع طلب كلمة السر "شر" ==========
     function showPasswordModal(callback) {
         const modal = document.createElement('div');
         modal.className = 'password-modal';
