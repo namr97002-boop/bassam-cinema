@@ -1009,6 +1009,7 @@
             border: 1px solid rgba(255, 215, 0, 0.4);
             overflow: hidden;
             transition: all 0.3s;
+            position: relative;
         }
         
         .invoice-full-card:hover {
@@ -1074,12 +1075,37 @@
             padding: 15px 25px;
             text-align: left;
             border-top: 1px solid rgba(255, 215, 0, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
         }
         
         .invoice-total {
             font-size: 1.3rem;
             font-weight: 900;
             color: #ffd700;
+        }
+        
+        .btn-delete-invoice {
+            background: linear-gradient(135deg, #ef4444, #b91c1c);
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 800;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-delete-invoice:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(239,68,68,0.6);
         }
         
         .stats-rank {
@@ -2139,6 +2165,9 @@
             <button class="cinema-btn btn-customer-inv" onclick="showInventoryForm('addCustomerFormInv')">
                 <i class="fas fa-user-plus"></i> إضافة عميل
             </button>
+            <button class="cinema-btn" style="background: linear-gradient(45deg, #ef4444, #dc2626);" onclick="showDeleteCustomerDialog()">
+    <i class="fas fa-user-minus"></i> 🗑️ حذف عميل
+</button>
             <button class="cinema-btn btn-price-inv" onclick="showInventoryForm('priceFormInv'); loadProductsForPrice()">
                 <i class="fas fa-edit"></i> تعديل سعر
             </button>
@@ -2510,13 +2539,22 @@ function playWelcomeGreeting() {
     
     async function saveToFirebase(path, data, localKey) {
         const existingLocal = loadFromLocalStorage(localKey, []);
-        existingLocal.push(data);
+        const newDataWithKey = { ...data };
+        existingLocal.push(newDataWithKey);
         saveToLocalStorage(localKey, existingLocal);
         
         if (firebaseInitialized && database && isOnline) {
             try {
                 const newRef = database.ref(path).push();
-                await newRef.set(data);
+                await newRef.set(newDataWithKey);
+                // Save the firebase key back to local storage
+                newDataWithKey.firebaseKey = newRef.key;
+                const updatedLocal = loadFromLocalStorage(localKey, []);
+                const index = updatedLocal.findIndex(item => item.timestamp === data.timestamp);
+                if (index !== -1) {
+                    updatedLocal[index].firebaseKey = newRef.key;
+                    saveToLocalStorage(localKey, updatedLocal);
+                }
                 console.log(`✅ Saved to Firebase: ${path}`);
                 return true;
             } catch(e) {
@@ -2658,31 +2696,157 @@ function playWelcomeGreeting() {
         }
     }
     
+    // ========== DELETE INVOICE FUNCTION ==========
+    async function deleteInvoice(type, invoiceData, index) {
+        if (!confirm(`⚠️ هل أنت متأكد من حذف فاتورة ${type === 'sale' ? 'البيع' : (type === 'purchase' ? 'الشراء' : 'المرتجع')}؟\nهذا الإجراء لا يمكن التراجع عنه!`)) {
+            return;
+        }
+        
+        showMsg('🗑️ جاري حذف الفاتورة...', 'info');
+        
+        try {
+            // 1. Restore inventory if needed (for sales or returns)
+            if (type === 'sale' && invoiceData.items) {
+                for (const item of invoiceData.items) {
+                    const invIndex = inventoryData.findIndex(inv => inv.name === item.name);
+                    if (invIndex !== -1) {
+                        inventoryData[invIndex].quantity = (inventoryData[invIndex].quantity || 0) + item.quantity;
+                    }
+                }
+                saveToLocalStorage(STORAGE_KEYS.INVENTORY, inventoryData);
+                
+                // Update Firebase inventory
+                if (firebaseInitialized && database && isOnline) {
+                    for (const item of invoiceData.items) {
+                        try {
+                            const snapshot = await database.ref('inventory').orderByChild('name').equalTo(item.name).once('value');
+                            const data = snapshot.val();
+                            if (data) {
+                                const key = Object.keys(data)[0];
+                                const currentQty = data[key].quantity || 0;
+                                const newQty = currentQty + item.quantity;
+                                await database.ref(`inventory/${key}/quantity`).set(newQty);
+                            }
+                        } catch(e) { console.warn(e); }
+                    }
+                }
+            } else if (type === 'return' && invoiceData.items) {
+                // For returns: subtract quantities back from inventory (opposite of adding)
+                for (const item of invoiceData.items) {
+                    const invIndex = inventoryData.findIndex(inv => inv.name === item.name);
+                    if (invIndex !== -1) {
+                        inventoryData[invIndex].quantity = Math.max(0, (inventoryData[invIndex].quantity || 0) - item.quantity);
+                    }
+                }
+                saveToLocalStorage(STORAGE_KEYS.INVENTORY, inventoryData);
+                
+                if (firebaseInitialized && database && isOnline) {
+                    for (const item of invoiceData.items) {
+                        try {
+                            const snapshot = await database.ref('inventory').orderByChild('name').equalTo(item.name).once('value');
+                            const data = snapshot.val();
+                            if (data) {
+                                const key = Object.keys(data)[0];
+                                const currentQty = data[key].quantity || 0;
+                                const newQty = Math.max(0, currentQty - item.quantity);
+                                await database.ref(`inventory/${key}/quantity`).set(newQty);
+                            }
+                        } catch(e) { console.warn(e); }
+                    }
+                }
+            }
+            
+            // 2. Remove from LocalStorage
+            let localData = [];
+            let storageKey = '';
+            if (type === 'sale') {
+                localData = loadFromLocalStorage(STORAGE_KEYS.SALES, []);
+                storageKey = STORAGE_KEYS.SALES;
+            } else if (type === 'purchase') {
+                localData = loadFromLocalStorage(STORAGE_KEYS.PURCHASES, []);
+                storageKey = STORAGE_KEYS.PURCHASES;
+            } else if (type === 'return') {
+                localData = loadFromLocalStorage(STORAGE_KEYS.RETURNS, []);
+                storageKey = STORAGE_KEYS.RETURNS;
+            }
+            
+            // Find and remove by timestamp (unique identifier)
+            const newLocalData = localData.filter(item => item.timestamp !== invoiceData.timestamp);
+            saveToLocalStorage(storageKey, newLocalData);
+            
+            // 3. Remove from Firebase if key exists
+            if (firebaseInitialized && database && isOnline && invoiceData.firebaseKey) {
+                try {
+                    await database.ref(`${type === 'sale' ? 'sales' : (type === 'purchase' ? 'purchases' : 'returns')}/${invoiceData.firebaseKey}`).remove();
+                    showMsg('✅ تم حذف الفاتورة من السحاب والمحلي بنجاح', 'success');
+                } catch(e) {
+                    console.warn("Failed to delete from Firebase:", e);
+                    showMsg('✅ تم حذف الفاتورة محلياً (فشل الحذف من السحاب)', 'warning');
+                }
+            } else {
+                showMsg('✅ تم حذف الفاتورة محلياً بنجاح', 'success');
+            }
+            
+            // 4. Reload data and refresh UI
+            await loadAllData();
+            if (statsVisible) updateQuickStats();
+            refreshStock();
+            
+            // Close modal if open and refresh the current report view
+            const reportModal = document.getElementById('reportModal');
+            if (reportModal.style.display === 'flex') {
+                // Re-run the current report function to refresh the view
+                const modalTitle = document.getElementById('modalTitle').innerText;
+                if (modalTitle.includes('المبيعات')) {
+                    await showAllSalesReport();
+                } else if (modalTitle.includes('المشتريات')) {
+                    await showAllPurchasesReport();
+                } else if (modalTitle.includes('المرتجعات')) {
+                    await showReturnsReport();
+                } else if (modalTitle.includes('تعاملات العميل')) {
+                    // Extract customer name from title if needed, but for simplicity just close
+                    reportModal.style.display = 'none';
+                } else if (modalTitle.includes('تقرير اليوم')) {
+                    await showTodayReport();
+                } else {
+                    reportModal.style.display = 'none';
+                }
+            }
+            
+        } catch(error) {
+            showMsg('❌ حدث خطأ أثناء الحذف: ' + error.message, 'error');
+        }
+    }
+    
     async function saveInvoiceLocally(invoiceData) {
         if (invoiceData.mode === 'sale') {
             const sales = loadFromLocalStorage(STORAGE_KEYS.SALES, []);
-            sales.push({
+            const newInvoice = {
                 customer: invoiceData.person,
                 items: invoiceData.items,
                 total: invoiceData.total,
                 date: invoiceData.date,
                 time: invoiceData.time,
                 timestamp: Date.now()
-            });
+            };
+            sales.push(newInvoice);
             saveToLocalStorage(STORAGE_KEYS.SALES, sales);
             await updateInventoryForSale(invoiceData.items);
+            return newInvoice;
         } else {
             const purchases = loadFromLocalStorage(STORAGE_KEYS.PURCHASES, []);
-            purchases.push({
+            const newInvoice = {
                 supplier: invoiceData.person,
                 items: invoiceData.items,
                 total: invoiceData.total,
                 date: invoiceData.date,
                 time: invoiceData.time,
                 timestamp: Date.now()
-            });
+            };
+            purchases.push(newInvoice);
             saveToLocalStorage(STORAGE_KEYS.PURCHASES, purchases);
             await updateInventoryForPurchase(invoiceData.items);
+            return newInvoice;
         }
     }
     
@@ -2705,7 +2869,7 @@ function playWelcomeGreeting() {
         showMsg('💾 جاري الحفظ...', 'info');
         
         try {
-            await saveInvoiceLocally(pendingSaveData);
+            const savedInvoice = await saveInvoiceLocally(pendingSaveData);
             
             let syncedToCloud = false;
             
@@ -2716,7 +2880,8 @@ function playWelcomeGreeting() {
                         items: pendingSaveData.items,
                         total: pendingSaveData.total,
                         date: pendingSaveData.date,
-                        time: pendingSaveData.time
+                        time: pendingSaveData.time,
+                        timestamp: savedInvoice.timestamp
                     });
                 } else {
                     syncedToCloud = await savePurchaseToFirebase({
@@ -2724,7 +2889,8 @@ function playWelcomeGreeting() {
                         items: pendingSaveData.items,
                         total: pendingSaveData.total,
                         date: pendingSaveData.date,
-                        time: pendingSaveData.time
+                        time: pendingSaveData.time,
+                        timestamp: savedInvoice.timestamp
                     });
                 }
             }
@@ -2936,8 +3102,8 @@ function playWelcomeGreeting() {
                             <td>${itemIdx + 1}</td>
                             <td><i class="fas fa-capsules"></i> ${item.name}</td>
                             <td>${item.quantity}</td>
-                            <td>${(item.price || 0).toLocaleString()} ريال}-
-                            <td style="color: #f39c12; font-weight: bold;">${(item.total || (item.quantity * item.price)).toLocaleString()} ريال}-
+                            <td>${(item.price || 0).toLocaleString()} ريال</td>
+                            <td style="color: #f39c12; font-weight: bold;">${(item.total || (item.quantity * item.price)).toLocaleString()} ريال</td>
                         </tr>
                     `;
                 });
@@ -2956,6 +3122,7 @@ function playWelcomeGreeting() {
                         </div>
                         <div class="invoice-footer" style="border-top-color: #f39c12;">
                             <span class="invoice-total" style="color: #f39c12;"><i class="fas fa-coins"></i> إجمالي المبلغ المسترد: ${ret.totalReturnAmount.toLocaleString()} ريال</span>
+                            <button class="btn-delete-invoice" onclick="deleteInvoice('return', ${JSON.stringify(ret).replace(/"/g, '&quot;')}, ${idx})"><i class="fas fa-trash-alt"></i> حذف</button>
                         </div>
                     </div>
                 `;
@@ -3219,25 +3386,31 @@ function playWelcomeGreeting() {
             for (const sale of localSales) {
                 const snapshot = await database.ref('sales').orderByChild('timestamp').equalTo(sale.timestamp).once('value');
                 if (!snapshot.exists()) {
-                    await database.ref('sales').push(sale);
+                    const newRef = await database.ref('sales').push(sale);
+                    sale.firebaseKey = newRef.key;
                 }
             }
+            saveToLocalStorage(STORAGE_KEYS.SALES, localSales);
             
             const localPurchases = loadFromLocalStorage(STORAGE_KEYS.PURCHASES, []);
             for (const purchase of localPurchases) {
                 const snapshot = await database.ref('purchases').orderByChild('timestamp').equalTo(purchase.timestamp).once('value');
                 if (!snapshot.exists()) {
-                    await database.ref('purchases').push(purchase);
+                    const newRef = await database.ref('purchases').push(purchase);
+                    purchase.firebaseKey = newRef.key;
                 }
             }
+            saveToLocalStorage(STORAGE_KEYS.PURCHASES, localPurchases);
             
             const localReturns = loadFromLocalStorage(STORAGE_KEYS.RETURNS, []);
             for (const ret of localReturns) {
                 const snapshot = await database.ref('returns').orderByChild('timestamp').equalTo(ret.timestamp).once('value');
                 if (!snapshot.exists()) {
-                    await database.ref('returns').push(ret);
+                    const newRef = await database.ref('returns').push(ret);
+                    ret.firebaseKey = newRef.key;
                 }
             }
+            saveToLocalStorage(STORAGE_KEYS.RETURNS, localReturns);
             
             showMsg('✅ تمت المزامنة الكاملة مع السحاب بنجاح!', 'success');
             await loadAllData();
@@ -3426,6 +3599,7 @@ function playWelcomeGreeting() {
                         </div>
                         <div class="invoice-footer" style="border-top-color: ${typeColor};">
                             <span class="invoice-total" style="color: ${typeColor};"><i class="fas fa-coins"></i> ${inv.type === 'مرتجع' ? 'المبلغ المسترد' : 'إجمالي الفاتورة'}: ${invTotal.toLocaleString()} ريال</span>
+                            <button class="btn-delete-invoice" onclick="deleteInvoice('${inv.type === 'بيع' ? 'sale' : (inv.type === 'شراء' ? 'purchase' : 'return')}', ${JSON.stringify(inv).replace(/"/g, '&quot;')}, ${idx})"><i class="fas fa-trash-alt"></i> حذف</button>
                         </div>
                     </div>
                 `;
@@ -3534,6 +3708,9 @@ function playWelcomeGreeting() {
                     background: transparent !important;
                     -webkit-background-clip: unset !important;
                 }
+                .btn-delete-invoice {
+                    display: none !important;
+                }
             `;
             printContainer.appendChild(style);
             
@@ -3629,6 +3806,7 @@ function playWelcomeGreeting() {
         cleanHTML = cleanHTML.replace(/color:\s*#[a-fA-F0-9]{3,6}/g, 'color: #000000');
         cleanHTML = cleanHTML.replace(/background:\s*[^;]+;/g, 'background: transparent;');
         cleanHTML = cleanHTML.replace(/background-color:\s*[^;]+;/g, 'background-color: transparent;');
+        cleanHTML = cleanHTML.replace(/btn-delete-invoice[\s\S]*?<\/button>/g, '');
         
         const printWindow = window.open('', '_blank');
         printWindow.document.write(`
@@ -3667,6 +3845,7 @@ function playWelcomeGreeting() {
                     .customers-list-table td { color: #000000; }
                     .invoice-items-table th { background: #e0e0e0; color: #000000; }
                     .invoice-items-table td { color: #000000; }
+                    .btn-delete-invoice { display: none; }
                 </style>
             </head>
             <body>
@@ -3979,7 +4158,7 @@ function playWelcomeGreeting() {
         
         let itemsHtml = '';
         invoiceData.items.forEach((item, idx) => {
-            itemsHtml += `<tr><td style="padding:10px;">${idx+1}</td><td>${item.name}</td><td>${item.quantity}</td><td>${item.price.toLocaleString()}</                        </td><td style="color:#ffd700; font-weight:bold;">${item.total.toLocaleString()} ريال</td></tr>`;
+            itemsHtml += `<tr><td style="padding:10px;">${idx+1}</td><td>${item.name}</td><td>${item.quantity}</td><td>${item.price.toLocaleString()}</td><td style="color:#ffd700; font-weight:bold;">${item.total.toLocaleString()} ريال</td></tr>`;
         });
         
         const previewHtml = `
@@ -3992,7 +4171,7 @@ function playWelcomeGreeting() {
             <table class="preview-table">
                 <thead><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
                 <tbody>${itemsHtml}</tbody>
-              </table>
+               </table>
             <div class="preview-total">
                 <h3>الإجمالي الكلي: ${invoiceData.total.toLocaleString()} ريال</h3>
             </div>
@@ -4153,7 +4332,9 @@ function playWelcomeGreeting() {
                                 <div class="invoice-date-time"><i class="fas fa-calendar-alt"></i> ${sale.date || 'تاريخ غير محدد'} | <i class="fas fa-clock"></i> ${sale.time || '--:--'}</div>
                             </div>
                             <div style="padding: 20px;">${itemsTableHtml}</div>
-                            <div class="invoice-footer"><span class="invoice-total"><i class="fas fa-coins"></i> إجمالي الفاتورة: ${(sale.total || 0).toLocaleString()} ريال</span></div>
+                            <div class="invoice-footer"><span class="invoice-total"><i class="fas fa-coins"></i> إجمالي الفاتورة: ${(sale.total || 0).toLocaleString()} ريال</span>
+                            <button class="btn-delete-invoice" onclick="deleteInvoice('sale', ${JSON.stringify(sale).replace(/"/g, '&quot;')}, ${idx})"><i class="fas fa-trash-alt"></i> حذف</button>
+                            </div>
                         </div>
                     `;
                 });
@@ -4194,7 +4375,9 @@ function playWelcomeGreeting() {
                                 <div class="invoice-date-time"><i class="fas fa-calendar-alt"></i> ${ret.returnDate || 'تاريخ غير محدد'} | <i class="fas fa-clock"></i> ${ret.returnTime || '--:--'}</div>
                             </div>
                             <div style="padding: 20px;">${itemsTableHtml}</div>
-                            <div class="invoice-footer" style="border-top-color: #f39c12;"><span class="invoice-total" style="color: #f39c12;"><i class="fas fa-coins"></i> المبلغ المسترد: ${(ret.totalReturnAmount || 0).toLocaleString()} ريال</span></div>
+                            <div class="invoice-footer" style="border-top-color: #f39c12;"><span class="invoice-total" style="color: #f39c12;"><i class="fas fa-coins"></i> المبلغ المسترد: ${(ret.totalReturnAmount || 0).toLocaleString()} ريال</span>
+                            <button class="btn-delete-invoice" onclick="deleteInvoice('return', ${JSON.stringify(ret).replace(/"/g, '&quot;')}, ${idx})"><i class="fas fa-trash-alt"></i> حذف</button>
+                            </div>
                         </div>
                     `;
                 });
@@ -4248,8 +4431,8 @@ function playWelcomeGreeting() {
                                         <td>${itemIdx + 1}</td>
                                         <td>${item.name || 'غير محدد'}</td>
                                         <td>${item.quantity || 0}</td>
-                                        <td>${(item.price || 0).toLocaleString()} ريال</td>
-                                        <td>${(item.total || (item.quantity * item.price) || 0).toLocaleString()} ريال</td>
+                                        <td>${(item.price || 0).toLocaleString()} ريال}-
+                                        <td>${(item.total || (item.quantity * item.price) || 0).toLocaleString()} ريال}-
                                     </tr>
                                 `).join('')}
                             </tbody>
@@ -4267,7 +4450,9 @@ function playWelcomeGreeting() {
                             <div class="invoice-date-time"><i class="fas fa-calendar-alt"></i> ${sale.date || 'تاريخ غير محدد'} | <i class="fas fa-clock"></i> ${sale.time || '--:--'}</div>
                         </div>
                         <div style="padding: 20px;">${itemsTableHtml}</div>
-                        <div class="invoice-footer"><span class="invoice-total"><i class="fas fa-coins"></i> الإجمالي الكلي: ${(sale.total || 0).toLocaleString()} ريال</span></div>
+                        <div class="invoice-footer"><span class="invoice-total"><i class="fas fa-coins"></i> الإجمالي الكلي: ${(sale.total || 0).toLocaleString()} ريال</span>
+                        <button class="btn-delete-invoice" onclick="deleteInvoice('sale', ${JSON.stringify(sale).replace(/"/g, '&quot;')}, ${idx})"><i class="fas fa-trash-alt"></i> حذف</button>
+                        </div>
                     </div>
                 `;
             });
@@ -4315,8 +4500,8 @@ function playWelcomeGreeting() {
                                         <td>${itemIdx + 1}</td>
                                         <td>${item.name || 'غير محدد'}</td>
                                         <td>${item.quantity || 0}</td>
-                                        <td>${(item.price || 0).toLocaleString()} ريال</td>
-                                        <td>${(item.total || (item.quantity * item.price) || 0).toLocaleString()} ريال</td>
+                                        <td>${(item.price || 0).toLocaleString()} ريال}-
+                                        <td>${(item.total || (item.quantity * item.price) || 0).toLocaleString()} ريال}-
                                     </tr>
                                 `).join('')}
                             </tbody>
@@ -4334,7 +4519,9 @@ function playWelcomeGreeting() {
                             <div class="invoice-date-time"><i class="fas fa-calendar-alt"></i> ${purchase.date || 'تاريخ غير محدد'} | <i class="fas fa-clock"></i> ${purchase.time || '--:--'}</div>
                         </div>
                         <div style="padding: 20px;">${itemsTableHtml}</div>
-                        <div class="invoice-footer"><span class="invoice-total"><i class="fas fa-coins"></i> الإجمالي الكلي: ${(purchase.total || 0).toLocaleString()} ريال</span></div>
+                        <div class="invoice-footer"><span class="invoice-total"><i class="fas fa-coins"></i> الإجمالي الكلي: ${(purchase.total || 0).toLocaleString()} ريال</span>
+                        <button class="btn-delete-invoice" onclick="deleteInvoice('purchase', ${JSON.stringify(purchase).replace(/"/g, '&quot;')}, ${idx})"><i class="fas fa-trash-alt"></i> حذف</button>
+                        </div>
                     </div>
                 `;
             });
@@ -5197,13 +5384,79 @@ function playWelcomeGreeting() {
         console.log('🎬 يعمل كتطبيق مثبت - النظام السينمائي الذهبي');
     }
 
-    window.onload = () => {
+        window.onload = () => {
         initLogin();
         initLogout();
         initFocusMode();
         updateDateTime();
         setInterval(updateDateTime, 1000);
     };
+
+    // ========== دالة حذف العميل ==========
+    async function showDeleteCustomerDialog() {
+        if (customersList.length === 0) {
+            showMsg('❌ لا يوجد عملاء لحذفهم!', 'error');
+            return;
+        }
+        
+        const modal = document.createElement('div');
+        modal.className = 'password-modal';
+        modal.innerHTML = `
+            <div class="password-box" style="max-width: 500px;">
+                <h3><i class="fas fa-user-minus"></i> حذف عميل</h3>
+                <p style="color: #ffd700; margin-bottom: 15px;">⚠️ اختر العميل المراد حذفه</p>
+                <select id="customerToDelete" style="width:100%; padding:12px; margin-bottom:20px; border-radius:40px; background:#000; color:#fff;">
+                    <option value="">-- اختر العميل --</option>
+                    ${customersList.map(c => `<option value="${c.name}">${c.name}</option>`).join('')}
+                </select>
+                <p style="color: #ffd700; margin-bottom: 15px;">🔐 أدخل كلمة المرور للتأكيد</p>
+                <input type="password" id="deletePasswordInput2" placeholder="كلمة المرور" maxlength="20" style="width:100%; padding:12px; border-radius:40px; background:#000; color:#fff;">
+                <button id="confirmDeleteCustomerBtn" class="btn-action" style="margin-top:10px; background:linear-gradient(135deg,#ef4444,#b91c1c);">تأكيد الحذف</button>
+                <button id="cancelDeleteCustomerBtn" class="btn-action" style="margin-top:10px; background:linear-gradient(135deg,#6b7280,#4b5563);">إلغاء</button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        
+        modal.querySelector('#confirmDeleteCustomerBtn').onclick = async () => {
+            const password = modal.querySelector('#deletePasswordInput2').value;
+            const selectedCustomer = modal.querySelector('#customerToDelete').value;
+            
+            if (password !== "شر") {
+                showMsg('❌ كلمة المرور غير صحيحة!', 'error');
+                modal.remove();
+                return;
+            }
+            
+            if (!selectedCustomer) {
+                showMsg('❌ يرجى اختيار عميل للحذف!', 'error');
+                return;
+            }
+            
+            if (confirm(`⚠️ هل أنت متأكد من حذف العميل "${selectedCustomer}"؟`)) {
+                customersList = customersList.filter(c => c.name !== selectedCustomer);
+                saveToLocalStorage(STORAGE_KEYS.CUSTOMERS, customersList);
+                
+                if (firebaseInitialized && database && isOnline) {
+                    try {
+                        const snapshot = await database.ref('customers').orderByChild('name').equalTo(selectedCustomer).once('value');
+                        const data = snapshot.val();
+                        if (data) {
+                            const key = Object.keys(data)[0];
+                            await database.ref(`customers/${key}`).remove();
+                        }
+                    } catch(e) { console.warn(e); }
+                }
+                
+                await loadAllData();
+                updateCustomerArea();
+                if (statsVisible) updateQuickStats();
+                showMsg(`✅ تم حذف العميل "${selectedCustomer}" بنجاح`, 'success');
+            }
+            modal.remove();
+        };
+        
+        modal.querySelector('#cancelDeleteCustomerBtn').onclick = () => modal.remove();
+    }
 </script>
 </body>
 </html>
