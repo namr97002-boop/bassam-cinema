@@ -1,0 +1,32 @@
+{
+  "name": "الشركة الدوائية الحديثة",
+  "short_name": "نظام بسام",
+  "description": "الشركة الدوائية الحديثة - نظام الدكتور بسام العامري | الإصدار الذهبي",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0a0a0f",
+  "theme_color": "#d4af37",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "https://i.postimg.cc/q7FJkFcH/trashed-1778354002-images.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "https://i.postimg.cc/q7FJkFcH/trashed-1778354002-images.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "maskable"
+    },
+    {
+      "src": "https://i.postimg.cc/q7FJkFcH/trashed-1778354002-images.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
