@@ -1975,7 +1975,10 @@
             <span id="hijriDate">--</span>
         </div>
     </div>
-    
+    <!-- الساعة -->
+<div style="text-align: center; margin: 15px 0;">
+    <span id="loginClock" style="font-size: 2.2rem; font-weight: 800; background: linear-gradient(135deg, #ffd700, #ffaa33); -webkit-background-clip: text; background-clip: text; color: transparent; direction: ltr; letter-spacing: 3px;">--:--:--</span>
+</div>
     <!-- زر تغيير الرقم السري -->
     <div style="margin-bottom: 20px;">
         <button id="changePasswordBtn" class="btn-action" style="background: linear-gradient(135deg, #2c3e50, #1a2632); animation: none; margin-top: 0;">
@@ -2989,7 +2992,7 @@ function playWelcomeGreeting() {
     function openReturnPanel() {
         const now = new Date();
         document.getElementById('returnDateDisplay').innerHTML = `${now.toLocaleDateString('ar-EG')} | ${now.toLocaleTimeString('ar-EG')}`;
-        
+        const loginClock = document.getElementById('loginClock'); if (loginClock) { const now = new Date(); loginClock.innerHTML = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
         const customerSelect = document.getElementById('returnCustomerName');
         if (customerSelect) {
             const currentVal = customerSelect.value;
@@ -3169,8 +3172,7 @@ function playWelcomeGreeting() {
                             <td>${itemIdx + 1}</td>
                             <td><i class="fas fa-capsules"></i> ${item.name}</td>
                             <td>${item.quantity}</td>
-                            <td>${(item.price || 0).toLocaleString()} ريال}-
-                            <td style="color: #f39c12; font-weight: bold;">${(item.total || (item.quantity * item.price)).toLocaleString()} ريال}-
+                            <td>${(item.price || 0).toLocaleString()} ريال}-                            <td style="color: #f39c12; font-weight: bold;">${(item.total || (item.quantity * item.price)).toLocaleString()} ريال}-
                         </tr>
                     `;
                 });
@@ -3310,8 +3312,8 @@ function playWelcomeGreeting() {
                     <tr>
                         <td style="color: #ffd700; font-weight: bold;">${idx + 1}</td>
                         <td><i class="fas fa-user-circle"></i> ${customer.name}</td>
-                        <td style="color: #96c93d; font-weight: bold;">${customer.quantity.toLocaleString()} وحدة}-
-                        <td>${percentage}%}-
+                        <td style="color: #96c93d; font-weight: bold;">${customer.quantity.toLocaleString()} وحدة</td>
+                        <td>${percentage}%</td>
                     </tr>
                 `;
             });
@@ -3657,15 +3659,15 @@ function playWelcomeGreeting() {
                                 <td>${ii + 1}</td>
                                 <td><i class="fas fa-capsules"></i> ${item.name || 'غير محدد'}</td>
                                 <td>${item.quantity || 0}</td>
-                                <td>${(item.price || 0).toLocaleString()} ريال}-
-                                <td style="color: ${inv.type === 'مرتجع' ? '#f39c12' : '#ffd700'}; font-weight: bold;">${((item.total) || (item.quantity * item.price) || 0).toLocaleString()} ريال}-
+                                <td>${(item.price || 0).toLocaleString()} ريال</td>
+                                <td style="color: ${inv.type === 'مرتجع' ? '#f39c12' : '#ffd700'}; font-weight: bold;">${((item.total) || (item.quantity * item.price) || 0).toLocaleString()} ريال</td>
                             </tr>
                         `;
                     });
                 } else {
                     itemsHtml += `<tr><td colspan="5" style="text-align:center;">⚠️ لا توجد تفاصيل للأصناف في هذه الفاتورة</td></tr>`;
                 }
-                                itemsHtml += `</tbody></table>`;
+                                itemsHtml += `</tbody> </table>`;
                 
                 const typeColor = inv.type === 'مرتجع' ? '#f39c12' : (inv.type === 'بيع' ? '#10b981' : '#3b82f6');
                 
@@ -3707,7 +3709,7 @@ function playWelcomeGreeting() {
         document.getElementById('reportModal').style.display = 'flex';
     }
     
-    // دالة تصدير PDF مع الخط الأسود
+    // دالة تصدير PDF مع الخط الأسود وإضافة الصورة
     function exportReportToPDF() {
         if (!currentReportHTML) {
             showMsg('⚠️ لا يوجد تقرير للتصدير', 'error');
@@ -3735,17 +3737,22 @@ function playWelcomeGreeting() {
             cleanHTML = cleanHTML.replace(/border-color:\s*[^;]+;/g, 'border-color: #cccccc;');
             
             printContainer.innerHTML = `
-                <div style="text-align: center; border-bottom: 2px solid #000000; padding-bottom: 15px; margin-bottom: 20px;">
-                    <h1 style="color: #000000; margin: 0; font-size: 24px;">🏥 د. بسام العامري</h1>
-                    <h2 style="color: #000000; margin: 5px 0; font-size: 20px;">${title}</h2>
-                    <p style="color: #000000; margin: 5px 0;">تاريخ التصدير: ${now.toLocaleDateString('ar-EG')} - ${now.toLocaleTimeString('ar-EG')}</p>
-                    <p style="color: #000000; font-size: 12px;">النظام السينمائي الذهبي | الشركة الدوائية الحديثة</p>
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000000; padding-bottom: 15px; margin-bottom: 20px;">
+                    <div style="text-align: center; flex-grow: 1;">
+                        <h1 style="color: #000000; margin: 0; font-size: 24px;">🏥 د. بسام العامري</h1>
+                        <h2 style="color: #000000; margin: 5px 0; font-size: 20px;">${title}</h2>
+                        <p style="color: #000000; margin: 5px 0;">تاريخ التصدير: ${now.toLocaleDateString('ar-EG')} - ${now.toLocaleTimeString('ar-EG')}</p>
+                        <p style="color: #000000; font-size: 12px;">النظام 
+                    </div>
+                    <div style="margin-right: 20px;">
+                        <img src="https://i.postimg.cc/q7FJkFcH/trashed-1778354002-images.jpg" alt="شعار الدكتور" style="width: 80px; height: 80px; border-radius: 15px; border: 1px solid #cccccc;">
+                    </div>
                 </div>
                 <div style="color: #000000;">
                     ${cleanHTML}
                 </div>
                 <div style="text-align: center; border-top: 1px solid #000000; padding-top: 15px; margin-top: 20px; color: #000000; font-size: 12px;">
-                    ✦ برمجة وتطوير: نصر العامري ✦
+ و: 
                 </div>
             `;
             
@@ -3808,7 +3815,7 @@ function playWelcomeGreeting() {
             
             html2pdf().set(opt).from(printContainer).save().then(() => {
                 document.body.removeChild(printContainer);
-                showMsg('✅ تم تصدير التقرير بنجاح كملف PDF (بخط أسود)', 'success');
+                showMsg('✅ تم تصدير التقرير بنجاح كملف PDF (بخط أسود مع الشعار)', 'success');
             }).catch(err => {
                 document.body.removeChild(printContainer);
                 throw err;
@@ -3901,10 +3908,12 @@ function playWelcomeGreeting() {
                     * { font-family: 'Cairo', Arial, sans-serif; margin: 0; padding: 0; box-sizing: border-box; color: #000000 !important; }
                     body { padding: 30px; background: white; }
                     .container { max-width: 1200px; margin: 0 auto; }
-                    .header { text-align: center; border-bottom: 2px solid #000000; padding-bottom: 15px; margin-bottom: 20px; }
-                    .header h1 { color: #000000; font-size: 24px; }
-                    .header h2 { color: #000000; font-size: 20px; margin: 5px 0; }
-                    .header p { color: #000000; margin: 5px 0; }
+                    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000000; padding-bottom: 15px; margin-bottom: 20px; }
+                    .header-text { text-align: center; flex-grow: 1; }
+                    .header-text h1 { color: #000000; font-size: 24px; }
+                    .header-text h2 { color: #000000; font-size: 20px; margin: 5px 0; }
+                    .header-text p { color: #000000; margin: 5px 0; }
+                    .logo-img { width: 80px; height: 80px; border-radius: 15px; border: 1px solid #cccccc; margin-right: 20px; }
                     table { width: 100%; border-collapse: collapse; margin: 15px 0; }
                     th, td { border: 1px solid #cccccc; padding: 10px; text-align: center; }
                     th { background: #e0e0e0; color: #000000; }
@@ -3933,16 +3942,20 @@ function playWelcomeGreeting() {
             <body>
                 <div class="container">
                     <div class="header">
-                        <h1>🏥 د. بسام العامري</h1>
-                        <h2>${title}</h2>
-                        <p>تاريخ الطباعة: ${now.toLocaleDateString('ar-EG')} - ${now.toLocaleTimeString('ar-EG')}</p>
-                        <p style="font-size: 12px;">النظام السينمائي الذهبي | الشركة الدوائية الحديثة</p>
+                        <img src="https://i.postimg.cc/q7FJkFcH/trashed-1778354002-images.jpg" class="logo-img" alt="شعار الدكتور">
+                        <div class="header-text">
+                            <h1>🏥 د. بسام العامري</h1>
+                            <h2>${title}</h2>
+                            <p>تاريخ الطباعة: ${now.toLocaleDateString('ar-EG')} - ${now.toLocaleTimeString('ar-EG')}</p>
+                            <p style="font-size: 12px;">النظام السينمائي الذهبي | الشركة الدوائية الحديثة</p>
+                        </div>
+                        <div style="width: 80px;"></div>
                     </div>
                     <div>
                         ${cleanHTML}
                     </div>
                     <div class="footer">
-                        ✦ برمجة وتطوير: نصر العامري ✦
+  بر
                     </div>
                 </div>
                 <script>
@@ -4516,8 +4529,8 @@ function playWelcomeGreeting() {
                                         <td>${itemIdx + 1}</td>
                                         <td>${item.name || 'غير محدد'}</td>
                                         <td>${item.quantity || 0}</td>
-                                        <td>${(item.price || 0).toLocaleString()} ريال}-
-                                        <td>${(item.total || (item.quantity * item.price) || 0).toLocaleString()} ريال}-
+                                        <td>${(item.price || 0).toLocaleString()} ريال</td>
+                                        <td>${(item.total || (item.quantity * item.price) || 0).toLocaleString()} ريال</td>
                                     </tr>
                                 `).join('')}
                             </tbody>
@@ -5240,28 +5253,35 @@ function playWelcomeGreeting() {
     }
 
     function updateDateTime() {
-        const now = new Date();
-        const dayElem = document.getElementById('currentDay');
-        const gregElem = document.getElementById('gregorianDate');
-        const hijriElem = document.getElementById('hijriDate');
-        const systemTime = document.getElementById('systemLiveTimeHeader');
-        const returnDateDisplay = document.getElementById('returnDateDisplay');
-        
-        if (dayElem) dayElem.innerHTML = `🌟 ${now.toLocaleDateString('ar-SA', { weekday: 'long' })} 🌟`;
-        if (gregElem) gregElem.textContent = now.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
-        if (hijriElem) {
-            try {
-                const hj = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-uma', { day: 'numeric', month: 'long', year: 'numeric' }).format(now);
-                hijriElem.textContent = hj;
-            } catch(e) { hijriElem.textContent = "١٤٤٧ هـ"; }
-        }
-        if (systemTime && document.body.classList.contains('access-granted')) {
-            systemTime.innerHTML = `🕒 ${now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit'})} | ${now.toLocaleDateString('ar-EG')}`;
-        }
-        if (returnDateDisplay && document.getElementById('returnModal').style.display === 'flex') {
-            returnDateDisplay.innerHTML = `${now.toLocaleDateString('ar-EG')} | ${now.toLocaleTimeString('ar-EG')}`;
-        }
+    const now = new Date();
+    const dayElem = document.getElementById('currentDay');
+    const gregElem = document.getElementById('gregorianDate');
+    const hijriElem = document.getElementById('hijriDate');
+    const systemTime = document.getElementById('systemLiveTimeHeader');
+    const returnDateDisplay = document.getElementById('returnDateDisplay');
+    
+    if (dayElem) dayElem.innerHTML = `🌟 ${now.toLocaleDateString('ar-SA', { weekday: 'long' })} 🌟`;
+    if (gregElem) gregElem.textContent = now.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+    if (hijriElem) {
+        try {
+            const hj = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-uma', { day: 'numeric', month: 'long', year: 'numeric' }).format(now);
+            hijriElem.textContent = hj;
+        } catch(e) { hijriElem.textContent = "١٤٤٧ هـ"; }
     }
+    if (systemTime && document.body.classList.contains('access-granted')) {
+        systemTime.innerHTML = `🕒 ${now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit'})} | ${now.toLocaleDateString('ar-EG')}`;
+    }
+    if (returnDateDisplay && document.getElementById('returnModal').style.display === 'flex') {
+        returnDateDisplay.innerHTML = `${now.toLocaleDateString('ar-EG')} | ${now.toLocaleTimeString('ar-EG')}`;
+    }
+    
+    // ========== أضف هذا السطر هنا ==========
+    const loginClock = document.getElementById('loginClock');
+    if (loginClock) {
+        loginClock.innerHTML = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+    // =======================================
+}
 
     function setTheme(theme) {
         const body = document.body;
