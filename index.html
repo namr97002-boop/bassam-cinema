@@ -1739,7 +1739,38 @@
             transform: translateY(-3px);
             box-shadow: 0 0 25px rgba(107, 114, 128, 0.6);
         }
-        
+        .btn-print-advanced {
+    background: linear-gradient(135deg, #1e3a5f, #0f2c4a, #1e3a5f);
+    background-size: 200% 100%;
+    border: 1px solid #ffd700;
+    color: #ffd700;
+    transition: all 0.3s;
+    animation: cinematicGlow 2s ease-in-out infinite;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-print-advanced:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0 35px rgba(255, 215, 0, 0.7);
+    background: linear-gradient(135deg, #ffd700, #ffb347);
+    color: #000;
+}
+
+.btn-print-advanced::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 215, 0, 0.3), transparent);
+    transition: left 0.5s;
+}
+
+.btn-print-advanced:hover::before {
+    left: 100%;
+}
         .btn-export-excel {
             background: linear-gradient(135deg, #1e7e34, #28a745, #1e7e34);
             background-size: 200% 100%;
@@ -1772,7 +1803,49 @@
             transform: translateY(-3px);
             box-shadow: 0 0 35px rgba(23, 162, 184, 0.7);
         }
-        
+        /* زر طباعة جميع الفواتير */
+.btn-print-all {
+    background: linear-gradient(135deg, #8b691b, #d4af37, #ffd700);
+    background-size: 200% 100%;
+    border: none;
+    color: #000;
+    padding: 12px 28px;
+    border-radius: 50px;
+    font-weight: 900;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 15px rgba(212,175,55,0.4);
+}
+
+.btn-print-all:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(212,175,55,0.6);
+    background: linear-gradient(135deg, #ffd700, #ffaa33);
+}
+
+@media print {
+    .page-break {
+        page-break-after: always;
+    }
+    .no-print {
+        display: none !important;
+    }
+    body {
+        background: white;
+        padding: 0;
+        margin: 0;
+    }
+    .invoice-print-card {
+        margin: 0;
+        box-shadow: none;
+        border: 1px solid #ddd;
+    }
+}
         .logout-btn-header, .theme-btn, .btn-sync, .btn-delete-data {
             position: relative;
             overflow: hidden;
@@ -2040,7 +2113,9 @@
         <button class="btn-today-report" id="todayReportBtn">
             <i class="fas fa-calendar-day"></i> 📅 تقرير اليوم (كل الفواتير) <i class="fas fa-chart-line"></i>
         </button>
-
+<button class="btn-today-report" id="accountStatementBtn" style="background: linear-gradient(135deg, #1e3a5f, #0f2c4a, #1e3a5f);">
+    <i class="fas fa-file-invoice-dollar"></i> 📋 كشف حساب العميل <i class="fas fa-user-search"></i>
+</button>
         <div class="stats-dropdown" id="statsDropdown">
             <button class="stat-sub-btn" onclick="showAllSalesReport()">
                 <i class="fas fa-chart-line"></i> إجمالي المبيعات
@@ -2299,11 +2374,14 @@
             <p>د. بسام العامري | الشركة الدوائية الحديثة</p>
         </div>
         <div id="previewDetails"></div>
-        <div class="preview-actions">
-            <button class="btn-preview-action btn-print" onclick="printInvoice()"><i class="fas fa-print"></i> طباعة</button>
-            <button class="btn-preview-action btn-save-preview" id="confirmSaveBtn" onclick="confirmSaveInvoice()"><i class="fas fa-save"></i> حفظ</button>
-            <button class="btn-preview-action btn-back" onclick="closePreview()"><i class="fas fa-arrow-right"></i> تعديل</button>
-        </div>
+      <div class="preview-actions">
+    <button class="btn-preview-action btn-print" onclick="printInvoice()"><i class="fas fa-print"></i> طباعة عادية</button>
+    <button class="btn-preview-action btn-print-advanced" onclick="printAdvancedInvoice()">
+        <i class="fas fa-print"></i> 🖨️ طباعة متقدمة
+    </button>
+    <button class="btn-preview-action btn-save-preview" id="confirmSaveBtn" onclick="confirmSaveInvoice()"><i class="fas fa-save"></i> حفظ</button>
+    <button class="btn-preview-action btn-back" onclick="closePreview()"><i class="fas fa-arrow-right"></i> تعديل</button>
+</div>
     </div>
 </div>
 
@@ -3147,7 +3225,11 @@ function playWelcomeGreeting() {
         showMsg('🔄 جلب تقرير المرتجعات...', 'info');
         
         const returns = await loadReturns();
-        let html = '';
+    let html = `<div style="text-align: center; margin-bottom: 20px;">
+        <button class="btn-print-all" onclick="printAllInvoices('returns')">
+            <i class="fas fa-print"></i> 🖨️ طباعة جميع سندات المرتجعات (${returns.length} سند)
+        </button>
+    </div>`;
         
         if (returns.length === 0) {
             html = `<div style="text-align:center; padding:40px;">✨ لا توجد مرتجعات مسجلة بعد ✨</div>`;
@@ -4507,7 +4589,11 @@ function playWelcomeGreeting() {
         showMsg('📊 جلب جميع فواتير البيع مع تفاصيل الأصناف...', 'info');
         
         const sales = await loadSales();
-        let html = '';
+        let html = `<div style="text-align: center; margin-bottom: 20px;">
+        <button class="btn-print-all" onclick="printAllInvoices('sales')">
+            <i class="fas fa-print"></i> 🖨️ طباعة جميع فواتير البيع (${sales.length} فاتورة)
+        </button>
+    </div>`;
         
         if (sales.length === 0) {
             html = `<div style="text-align:center; padding:40px;">✨ لا توجد فواتير بيع بعد ✨</div>`;
@@ -4576,7 +4662,11 @@ function playWelcomeGreeting() {
         showMsg('📦 جلب جميع فواتير الشراء مع تفاصيل الأصناف...', 'info');
         
         const purchases = await loadPurchases();
-        let html = '';
+   let html = `<div style="text-align: center; margin-bottom: 20px;">
+        <button class="btn-print-all" onclick="printAllInvoices('purchases')">
+            <i class="fas fa-print"></i> 🖨️ طباعة جميع فواتير الشراء (${purchases.length} فاتورة)
+        </button>
+    </div>`;
         
         if (purchases.length === 0) {
             html = `<div style="text-align:center; padding:40px;">✨ لا توجد فواتير شراء بعد ✨</div>`;
@@ -5490,12 +5580,13 @@ function playWelcomeGreeting() {
     }
 
         window.onload = () => {
-        initLogin();
-        initLogout();
-        initFocusMode();
-        updateDateTime();
-        setInterval(updateDateTime, 1000);
-    };
+    initLogin();
+    initLogout();
+    initFocusMode();
+    updateDateTime();
+    setInterval(updateDateTime, 1000);
+    document.getElementById('accountStatementBtn').onclick = showAccountStatement;
+};
 
     // ========== دالة حذف العميل ==========
     async function showDeleteCustomerDialog() {
@@ -5562,6 +5653,655 @@ function playWelcomeGreeting() {
         
         modal.querySelector('#cancelDeleteCustomerBtn').onclick = () => modal.remove();
     }
+    // ========== دالة الطباعة المتقدمة ==========
+function printAdvancedInvoice() {
+    const person = getSelectedPerson();
+    if (!person && currentMode === 'sale') {
+        showMsg('❌ يرجى اختيار العميل أولاً!', 'error');
+        return;
+    }
+    
+    const items = [];
+    let hasInvalidItem = false;
+    
+    document.querySelectorAll('.item-row').forEach(row => {
+        const select = row.querySelector('select');
+        const qty = parseFloat(row.querySelector('input').value);
+        const itemName = select.value;
+        const price = parseFloat(select.options[select.selectedIndex]?.dataset?.price) || 0;
+        
+        if (!itemName || itemName === "") {
+            hasInvalidItem = true;
+            return;
+        }
+        if (!qty || qty <= 0) return;
+        
+        items.push({
+            name: itemName,
+            quantity: qty,
+            price: price,
+            total: qty * price
+        });
+    });
+    
+    if (hasInvalidItem) {
+        showMsg('❌ يرجى اختيار الصنف بشكل صحيح', 'error');
+        return;
+    }
+    
+    if (items.length === 0) {
+        showMsg('❌ أضف صنفاً واحداً على الأقل', 'error');
+        return;
+    }
+    
+    const total = items.reduce((sum, item) => sum + item.total, 0);
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-CA');
+    const timeStr = now.toLocaleTimeString('ar-YE', { hour12: false });
+    const modeText = currentMode === 'sale' ? 'فاتورة بيع' : 'فاتورة شراء';
+    const personLabel = currentMode === 'sale' ? 'العميل' : 'المورد';
+    
+    let itemsRows = '';
+    items.forEach((item, idx) => {
+        itemsRows += `
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #d4af37; text-align: center;">${idx + 1}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #d4af37; text-align: center;">${item.name}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #d4af37; text-align: center;">${item.quantity}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #d4af37; text-align: center;">${item.price.toLocaleString()} ريال}-
+                <td style="padding: 10px; border-bottom: 1px solid #d4af37; text-align: center; color: #d4af37; font-weight: bold;">${item.total.toLocaleString()} ريال}-
+            </tr>
+        `;
+    });
+    
+    const invoiceHTML = `<!DOCTYPE html>
+<html dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>فاتورة_${person}_${Date.now()}</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+body { background: white; padding: 30px; }
+.invoice { max-width: 900px; margin: 0 auto; background: white; border-radius: 30px; overflow: hidden; border: 2px solid #d4af37; }
+.header { background: linear-gradient(135deg, #0a0a0f, #1a1a2e); padding: 25px; text-align: center; border-bottom: 3px solid #d4af37; }
+.header h1 { font-size: 28px; color: #d4af37; }
+.header p { color: #c0aa6e; }
+.logos { display: flex; justify-content: space-between; align-items: center; padding: 20px; background: #f9f5e6; border-bottom: 1px solid #d4af37; }
+.logo { width: 70px; height: 70px; background: linear-gradient(135deg, #d4af37, #b8860b); border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 30px; color: white; }
+.details { padding: 25px; background: white; }
+.detail-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #e0e0e0; }
+.detail-label { font-weight: 800; color: #b8860b; }
+.detail-value { font-weight: 600; color: #333; }
+.items-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+.items-table th { background: linear-gradient(135deg, #d4af37, #b8860b); color: white; padding: 12px; text-align: center; }
+.items-table td { padding: 10px; text-align: center; border-bottom: 1px solid #f0e6c5; color: #333; }
+.total { background: linear-gradient(135deg, rgba(212,175,55,0.15), rgba(184,134,11,0.08)); padding: 20px; text-align: center; border-top: 2px solid #d4af37; }
+.total h2 { font-size: 28px; color: #b8860b; }
+.signature { padding: 20px; text-align: center; border-top: 1px dashed #d4af37; background: #fef9e6; }
+.signature .doctor { font-size: 22px; font-weight: 900; color: #b8860b; }
+.signature .thanks { color: #d4af37; font-size: 13px; margin-top: 8px; }
+.footer { background: #0a0a0f; color: #c0aa6e; padding: 12px; text-align: center; font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="invoice">
+<div class="header">
+<h1><i class="fas fa-star-of-life"></i> د. بسام العامري</h1>
+<p>الشركة الدوائية الحديثة</p>
+</div>
+<div class="logos">
+<div class="logo"><i class="fas fa-file-invoice"></i></div>
+<div class="logo"><i class="fas fa-stethoscope"></i></div>
+</div>
+<div class="details">
+<div class="detail-row"><span class="detail-label">📄 نوع الفاتورة:</span><span class="detail-value">${modeText}</span></div>
+<div class="detail-row"><span class="detail-label">👤 ${personLabel}:</span><span class="detail-value">${person}</span></div>
+<div class="detail-row"><span class="detail-label">📅 التاريخ:</span><span class="detail-value">${dateStr}</span></div>
+<div class="detail-row"><span class="detail-label">⏰ الوقت:</span><span class="detail-value">${timeStr}</span></div>
+<div class="detail-row"><span class="detail-label">🆔 رقم الفاتورة:</span><span class="detail-value">#${Date.now().toString().slice(-8)}</span></div>
+</div>
+<table class="items-table">
+<thead><tr><th>#</th><th>اسم الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
+<tbody>${itemsRows}</tbody>
+</table>
+<div class="total"><h2>💰 الإجمالي الكلي: ${total.toLocaleString()} ريال</h2></div>
+<div class="signature">
+<div class="doctor"><i class="fas fa-signature"></i> د. بسام العامري</div>
+<div class="thanks">شكراً لتعاملكم معنا</div>
+</div>
+<div class="footer">هذه فاتورة رسمية معتمدة</div>
+</div>
+</body>
+</html>`;
+    
+    const blob = new Blob([invoiceHTML], { type: 'text/html' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.href = url;
+    link.download = `فاتورة_${person}_${Date.now()}.html`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    
+    showMsg('✅ تم حفظ الفاتورة على جهازك بنجاح', 'success');
+}
+</script>
+<script>
+// ========== دالة حفظ جميع الفواتير كملف ==========
+async function printAllInvoices(type) {
+    let invoices = [];
+    let title = '';
+    
+    if (type === 'sales') {
+        invoices = await loadSales();
+        title = 'جميع فواتير البيع';
+    } else if (type === 'purchases') {
+        invoices = await loadPurchases();
+        title = 'جميع فواتير الشراء';
+    } else if (type === 'returns') {
+        invoices = await loadReturns();
+        title = 'جميع سندات المرتجعات';
+    }
+    
+    if (!invoices || invoices.length === 0) {
+        showMsg('⚠️ لا توجد فواتير للحفظ', 'error');
+        return;
+    }
+    
+    showMsg(`📄 جاري تجهيز ${invoices.length} فاتورة للحفظ...`, 'info');
+    
+    let allInvoicesHTML = `<!DOCTYPE html>
+<html dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>${title} - د. بسام العامري</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+    body { background: #e0e0e0; padding: 20px; }
+    .invoice-print-card { 
+        max-width: 900px; 
+        margin: 20px auto; 
+        background: white; 
+        border-radius: 25px; 
+        overflow: hidden; 
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        border: 1px solid #d4af37;
+        page-break-after: always;
+    }
+    .header { background: linear-gradient(135deg, #0a0a0f, #1a1a2e); padding: 20px; text-align: center; border-bottom: 3px solid #d4af37; }
+    .header h1 { font-size: 24px; background: linear-gradient(135deg, #d4af37, #ffd700); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .header p { color: #c0aa6e; font-size: 12px; }
+    .logos { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; background: #fef9e6; border-bottom: 1px solid #d4af37; }
+    .logo { width: 55px; height: 55px; background: linear-gradient(135deg, #d4af37, #b8860b); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: white; }
+    .logo-img { width: 55px; height: 55px; border-radius: 12px; border: 2px solid #d4af37; object-fit: cover; }
+    .details { padding: 20px; background: white; }
+    .detail-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #e0e0e0; }
+    .detail-label { font-weight: 800; color: #b8860b; }
+    .detail-value { font-weight: 600; color: #333; }
+    .items-table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+    .items-table th { background: linear-gradient(135deg, #d4af37, #b8860b); color: white; padding: 10px; text-align: center; font-size: 13px; }
+    .items-table td { padding: 8px; text-align: center; border-bottom: 1px solid #f0e6c5; color: #333; font-size: 13px; }
+    .total { background: linear-gradient(135deg, rgba(212,175,55,0.15), rgba(184,134,11,0.08)); padding: 15px; text-align: center; border-top: 2px solid #d4af37; }
+    .total h2 { font-size: 22px; color: #b8860b; }
+    .signature { padding: 15px; text-align: center; border-top: 1px dashed #d4af37; background: #fef9e6; }
+    .signature .doctor { font-size: 18px; font-weight: 900; color: #b8860b; }
+    .signature .thanks { color: #d4af37; font-size: 11px; margin-top: 5px; }
+    .footer { background: #0a0a0f; color: #c0aa6e; padding: 10px; text-align: center; font-size: 10px; }
+    @media print {
+        body { background: white; padding: 0; margin: 0; }
+        .invoice-print-card { margin: 0 auto 20px auto; box-shadow: none; page-break-after: always; }
+    }
+</style>
+</head>
+<body>`;
+    
+    invoices.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+    
+    for (let i = 0; i < invoices.length; i++) {
+        const inv = invoices[i];
+        let modeText = '', personLabel = '', personName = '', items = [], total = 0, date = '', time = '';
+        
+        if (type === 'sales') {
+            modeText = '🧾 فاتورة بيع';
+            personLabel = 'العميل';
+            personName = inv.customer || 'غير محدد';
+            items = inv.items || [];
+            total = inv.total || 0;
+            date = inv.date || '';
+            time = inv.time || '';
+        } else if (type === 'purchases') {
+            modeText = '📦 فاتورة شراء';
+            personLabel = 'المورد';
+            personName = inv.supplier || 'غير محدد';
+            items = inv.items || [];
+            total = inv.total || 0;
+            date = inv.date || '';
+            time = inv.time || '';
+        } else if (type === 'returns') {
+            modeText = '🔄 سند مرتجع';
+            personLabel = 'العميل';
+            personName = inv.customerName || 'غير محدد';
+            items = inv.items || [];
+            total = inv.totalReturnAmount || 0;
+            date = inv.returnDate || '';
+            time = inv.returnTime || '';
+        }
+        
+        let itemsRows = '';
+        if (items && items.length > 0) {
+            items.forEach((item, idx) => {
+                const itemTotal = item.total || (item.quantity * item.price) || 0;
+                itemsRows += `
+                    <tr>
+                        <td style="padding: 8px; text-align: center;">${idx + 1}</td>
+                        <td style="padding: 8px; text-align: center;">${item.name || 'غير محدد'}</td>
+                        <td style="padding: 8px; text-align: center;">${item.quantity || 0}</td>
+                        <td style="padding: 8px; text-align: center;">${(item.price || 0).toLocaleString()} ريال}-
+                        <td style="padding: 8px; text-align: center; color: #d4af37; font-weight: bold;">${itemTotal.toLocaleString()} ريال}-
+                    </tr>
+                `;
+            });
+        } else {
+            itemsRows = `<tr><td colspan="5" style="padding: 20px; text-align: center;">⚠️ لا توجد تفاصيل للأصناف</td></tr>`;
+        }
+        
+        allInvoicesHTML += `
+<div class="invoice-print-card">
+    <div class="header">
+        <h1><i class="fas fa-star-of-life"></i> د. بسام العامري</h1>
+        <p>الشركة الدوائية الحديثة</p>
+    </div>
+    <div class="logos">
+        <div class="logo"><i class="fas fa-file-invoice"></i></div>
+        <img src="https://i.postimg.cc/q7FJkFcH/trashed-1778354002-images.jpg" class="logo-img" alt="شعار الدكتور">
+        <div class="logo"><i class="fas fa-stethoscope"></i></div>
+    </div>
+    <div class="details">
+        <div class="detail-row"><span class="detail-label">📄 نوع الفاتورة:</span><span class="detail-value">${modeText}</span></div>
+        <div class="detail-row"><span class="detail-label">👤 ${personLabel}:</span><span class="detail-value">${personName}</span></div>
+        <div class="detail-row"><span class="detail-label">📅 التاريخ:</span><span class="detail-value">${date}</span></div>
+        <div class="detail-row"><span class="detail-label">⏰ الوقت:</span><span class="detail-value">${time}</span></div>
+        <div class="detail-row"><span class="detail-label">🆔 رقم الفاتورة:</span><span class="detail-value">#${(inv.timestamp || Date.now()).toString().slice(-8)}</span></div>
+    </div>
+    <table class="items-table">
+        <thead>
+            <tr><th>#</th><th>اسم الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr>
+        </thead>
+        <tbody>${itemsRows}</tbody>
+    </table>
+    <div class="total">
+        <h2>💰 الإجمالي الكلي: ${total.toLocaleString()} ريال</h2>
+    </div>
+    <div class="signature">
+        <div class="doctor"><i class="fas fa-signature"></i> د. بسام العامري</div>
+        <div class="thanks">شكراً لثقتكم بنا</div>
+    </div>
+    <div class="footer">
+        هذه فاتورة رسمية معتمدة من الشركة الدوائية الحديثة
+    </div>
+</div>`;
+        
+        if (i < invoices.length - 1) {
+            allInvoicesHTML += `<div class="page-break"></div>`;
+        }
+    }
+    
+    allInvoicesHTML += `
+</body>
+</html>`;
+    
+    // حفظ كملف HTML بدلاً من الطباعة
+    const blob = new Blob([allInvoicesHTML], { type: 'text/html' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.href = url;
+    link.download = `${title}_${new Date().toLocaleDateString('ar-EG')}.html`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    
+    showMsg(`✅ تم حفظ ${invoices.length} فاتورة كملف HTML على جهازك`, 'success');
+}
+// ========== دالة كشف حساب العميل ==========
+async function showAccountStatement() {
+    const customerName = prompt("📝 أدخل اسم العميل لعرض كشف حسابه:");
+    if (!customerName || customerName.trim() === "") {
+        showMsg('⚠️ لم يتم إدخال اسم العميل!', 'error');
+        return;
+    }
+    
+    showMsg(`📋 جاري جلب كشف حساب العميل: "${customerName}"...`, 'info');
+    
+    const sales = await loadSales();
+    const returns = await loadReturns();
+    
+    // جلب جميع فواتير العميل
+    const customerSales = sales.filter(s => s.customer === customerName);
+    const customerReturns = returns.filter(r => r.customerName === customerName);
+    
+    if (customerSales.length === 0 && customerReturns.length === 0) {
+        showMsg(`⚠️ لا توجد أي تعاملات للعميل "${customerName}"`, 'error');
+        return;
+    }
+    
+    // تجميع جميع الأصناف مع الكميات والأسعار
+    let allItems = [];
+    let totalSalesAmount = 0;
+    let totalReturnsAmount = 0;
+    
+    // معالجة فواتير البيع
+    customerSales.forEach(sale => {
+        totalSalesAmount += sale.total || 0;
+        if (sale.items && Array.isArray(sale.items)) {
+            sale.items.forEach(item => {
+                allItems.push({
+                    name: item.name,
+                    quantity: item.quantity,
+                    price: item.price,
+                    total: item.total || (item.quantity * item.price),
+                    type: 'بيع',
+                    date: sale.date,
+                    invoiceTotal: sale.total
+                });
+            });
+        }
+    });
+    
+    // معالجة المرتجعات (تظهر بكميات سالبة)
+    customerReturns.forEach(ret => {
+        totalReturnsAmount += ret.totalReturnAmount || 0;
+        if (ret.items && Array.isArray(ret.items)) {
+            ret.items.forEach(item => {
+                allItems.push({
+                    name: item.name,
+                    quantity: -item.quantity,  // سالب للمرتجع
+                    price: item.price,
+                    total: -(item.total || (item.quantity * item.price)),
+                    type: 'مرتجع',
+                    date: ret.returnDate,
+                    invoiceTotal: ret.totalReturnAmount
+                });
+            });
+        }
+    });
+    
+    // ترتيب حسب التاريخ
+    allItems.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    
+    // تجميع الأصناف المتشابهة
+    const groupedItems = {};
+    allItems.forEach(item => {
+        if (!groupedItems[item.name]) {
+            groupedItems[item.name] = {
+                name: item.name,
+                quantity: 0,
+                total: 0,
+                price: item.price
+            };
+        }
+        groupedItems[item.name].quantity += item.quantity;
+        groupedItems[item.name].total += item.total;
+    });
+    
+    const netTotal = totalSalesAmount - totalReturnsAmount;
+    
+    // بناء HTML لعرض كشف الحساب
+    let html = `
+        <div style="text-align: center; margin-bottom: 20px;">
+            <button class="btn-print-all" onclick="saveAccountStatementPDF('${customerName}')">
+                <i class="fas fa-save"></i> 💾 حفظ كشف حساب ${customerName}
+            </button>
+        </div>
+        
+        <div class="invoice-full-card">
+            <div class="invoice-card-header" style="background: linear-gradient(135deg, #1e3a5f, #0f2c4a);">
+                <div class="invoice-number" style="background: #ffd700; color:#000;">📋 كشف حساب العميل</div>
+                <div class="invoice-customer" style="color: #ffd700;"><i class="fas fa-user-circle"></i> ${customerName}</div>
+                <div class="invoice-date-time">📅 تاريخ التقرير: ${new Date().toLocaleDateString('ar-EG')}</div>
+            </div>
+            
+            <div style="padding: 20px;">
+                <h4 style="color: #ffd700; margin-bottom: 15px;"><i class="fas fa-chart-line"></i> ملخص التعاملات:</h4>
+                <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 25px;">
+                    <div style="background: rgba(16,185,129,0.2); padding: 10px 20px; border-radius: 20px;">
+                        <span style="color: #10b981;">💰 إجمالي المشتريات:</span>
+                        <strong style="color: #10b981; font-size: 1.2rem;">${totalSalesAmount.toLocaleString()} ريال</strong>
+                    </div>
+                    <div style="background: rgba(243,156,18,0.2); padding: 10px 20px; border-radius: 20px;">
+                        <span style="color: #f39c12;">🔄 إجمالي المرتجعات:</span>
+                        <strong style="color: #f39c12; font-size: 1.2rem;">${totalReturnsAmount.toLocaleString()} ريال</strong>
+                    </div>
+                    <div style="background: rgba(212,175,55,0.2); padding: 10px 20px; border-radius: 20px;">
+                        <span style="color: #ffd700;">🏆 صافي التعاملات:</span>
+                        <strong style="color: #ffd700; font-size: 1.2rem;">${netTotal.toLocaleString()} ريال</strong>
+                    </div>
+                </div>
+                
+                <h4 style="color: #ffd700; margin-bottom: 15px;"><i class="fas fa-capsules"></i> تفاصيل الأصناف (مبيعات ومرتجعات):</h4>
+                <table class="invoice-items-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>اسم الصنف</th>
+                            <th>الكمية الصافية</th>
+                            <th>سعر الوحدة</th>
+                            <th>الإجمالي</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+    `;
+    
+    let counter = 1;
+    const sortedItems = Object.values(groupedItems).sort((a, b) => Math.abs(b.quantity) - Math.abs(a.quantity));
+    
+    for (const item of sortedItems) {
+        if (item.quantity === 0) continue;
+        const qtyClass = item.quantity < 0 ? 'color: #f39c12;' : 'color: #96c93d;';
+        html += `
+            <tr>
+                <td>${counter++}</td>
+                <td><i class="fas fa-capsules"></i> ${item.name}</td>
+                <td style="${qtyClass} font-weight: bold;">${item.quantity.toLocaleString()}</td>
+                <td>${item.price.toLocaleString()} ريال</td>
+                <td style="color: #ffd700; font-weight: bold;">${Math.abs(item.total).toLocaleString()} ريال</td>
+            </tr>
+        `;
+    }
+    
+    html += `
+                    </tbody>
+                </table>
+                
+                <h4 style="color: #ffd700; margin: 25px 0 15px 0;"><i class="fas fa-receipt"></i> فواتير العميل:</h4>
+    `;
+    
+    // عرض الفواتير بشكل منفصل
+    const allInvoices = [
+        ...customerSales.map(s => ({ ...s, type: 'بيع', date: s.date, total: s.total })),
+        ...customerReturns.map(r => ({ ...r, type: 'مرتجع', date: r.returnDate, total: r.totalReturnAmount }))
+    ];
+    allInvoices.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    
+    allInvoices.forEach((inv, idx) => {
+        const typeColor = inv.type === 'مرتجع' ? '#f39c12' : '#10b981';
+        html += `
+            <div style="background: rgba(0,0,0,0.3); border-radius: 15px; padding: 12px; margin-bottom: 10px; border-right: 3px solid ${typeColor};">
+                <div style="display: flex; justify-content: space-between; flex-wrap: wrap;">
+                    <span><i class="fas ${inv.type === 'مرتجع' ? 'fa-undo-alt' : 'fa-tag'}"></i> ${inv.type} - ${inv.date || 'تاريخ غير محدد'}</span>
+                    <span style="color: ${typeColor}; font-weight: bold;">${inv.total.toLocaleString()} ريال</span>
+                </div>
+            </div>
+        `;
+    });
+    
+    html += `
+                <div class="grand-total-summary" style="margin-top: 25px;">
+                    <span><i class="fas fa-chart-line"></i> 🏆 الإجمالي الكلي لتعاملات "${customerName}"</span>
+                    <span style="font-size: 1.4rem;">${netTotal.toLocaleString()} ريال</span>
+                </div>
+                <div style="text-align: center; padding: 15px; color: #c0aa6e;">
+                    <i class="fas fa-chart-bar"></i> عدد فواتير البيع: ${customerSales.length} | عدد المرتجعات: ${customerReturns.length}
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.getElementById('modalTitle').innerHTML = `<i class="fas fa-file-invoice-dollar"></i> 📋 كشف حساب العميل: ${customerName}`;
+    document.getElementById('reportData').innerHTML = html;
+    window.currentCustomerStatementHTML = html;
+    window.currentCustomerName = customerName;
+    document.getElementById('reportModal').style.display = 'flex';
+}
+
+// ========== دالة حفظ كشف الحساب كملف ==========
+async function saveAccountStatementPDF(customerName) {
+    const sales = await loadSales();
+    const returns = await loadReturns();
+    
+    const customerSales = sales.filter(s => s.customer === customerName);
+    const customerReturns = returns.filter(r => r.customerName === customerName);
+    
+    let totalSalesAmount = 0;
+    let totalReturnsAmount = 0;
+    let allItems = [];
+    
+    customerSales.forEach(sale => {
+        totalSalesAmount += sale.total || 0;
+        if (sale.items) {
+            sale.items.forEach(item => {
+                allItems.push({
+                    name: item.name, quantity: item.quantity, price: item.price,
+                    total: item.total || (item.quantity * item.price), type: 'بيع', date: sale.date
+                });
+            });
+        }
+    });
+    
+    customerReturns.forEach(ret => {
+        totalReturnsAmount += ret.totalReturnAmount || 0;
+        if (ret.items) {
+            ret.items.forEach(item => {
+                allItems.push({
+                    name: item.name, quantity: -item.quantity, price: item.price,
+                    total: -(item.total || (item.quantity * item.price)), type: 'مرتجع', date: ret.returnDate
+                });
+            });
+        }
+    });
+    
+    const groupedItems = {};
+    allItems.forEach(item => {
+        if (!groupedItems[item.name]) {
+            groupedItems[item.name] = { name: item.name, quantity: 0, total: 0, price: item.price };
+        }
+        groupedItems[item.name].quantity += item.quantity;
+        groupedItems[item.name].total += item.total;
+    });
+    
+    const netTotal = totalSalesAmount - totalReturnsAmount;
+    
+    let itemsRows = '';
+    let counter = 1;
+    for (const item of Object.values(groupedItems)) {
+        if (item.quantity === 0) continue;
+        itemsRows += `
+            <tr>
+                <td style="padding: 8px; border-bottom: 1px solid #ddd;">${counter++}</td>
+                <td style="padding: 8px; border-bottom: 1px solid #ddd;">${item.name}</td>
+                <td style="padding: 8px; border-bottom: 1px solid #ddd; ${item.quantity < 0 ? 'color:#f39c12;' : 'color:#96c93d;'}">${item.quantity.toLocaleString()}</td>
+                <td style="padding: 8px; border-bottom: 1px solid #ddd;">${item.price.toLocaleString()} ريال</td>
+                <td style="padding: 8px; border-bottom: 1px solid #ddd; color:#d4af37;">${Math.abs(item.total).toLocaleString()} ريال</td>
+            </tr>
+        `;
+    }
+    
+    const now = new Date();
+    const htmlContent = `<!DOCTYPE html>
+<html dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>كشف حساب ${customerName} - د. بسام العامري</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+    * { font-family: 'Cairo', sans-serif; margin: 0; padding: 0; box-sizing: border-box; }
+    body { padding: 30px; background: white; }
+    .container { max-width: 900px; margin: 0 auto; border: 2px solid #d4af37; border-radius: 25px; overflow: hidden; }
+    .header { background: linear-gradient(135deg, #0a0a0f, #1a1a2e); padding: 20px; text-align: center; }
+    .header h1 { color: #d4af37; font-size: 24px; }
+    .header p { color: #c0aa6e; }
+    .logos { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; background: #fef9e6; }
+    .logo-img { width: 60px; height: 60px; border-radius: 12px; border: 2px solid #d4af37; }
+    .title { background: #1e3a5f; color: #ffd700; padding: 15px; text-align: center; font-size: 20px; }
+    .details { padding: 20px; }
+    .summary { display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 20px; }
+    .summary-card { padding: 10px 20px; border-radius: 15px; background: #f5f5f5; }
+    table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+    th { background: #d4af37; color: #000; padding: 10px; text-align: center; }
+    td { padding: 8px; text-align: center; border-bottom: 1px solid #eee; }
+    .total { background: #fef9e6; padding: 15px; text-align: center; font-size: 18px; font-weight: bold; color: #b8860b; margin-top: 15px; }
+    .footer { background: #0a0a0f; color: #c0aa6e; padding: 12px; text-align: center; font-size: 11px; }
+    .signature { text-align: center; margin-top: 20px; padding-top: 15px; border-top: 1px dashed #d4af37; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1><i class="fas fa-star-of-life"></i> د. بسام العامري</h1>
+        <p>الشركة الدوائية الحديثة</p>
+    </div>
+    <div class="logos">
+        <div class="logo-img">📋</div>
+        <img src="https://i.postimg.cc/q7FJkFcH/trashed-1778354002-images.jpg" class="logo-img" alt="شعار الدكتور">
+        <div class="logo-img">💊</div>
+    </div>
+    <div class="title">📋 كشف حساب العميل: ${customerName}</div>
+    <div class="details">
+        <div class="summary">
+            <div class="summary-card">💰 إجمالي المشتريات: ${totalSalesAmount.toLocaleString()} ريال</div>
+            <div class="summary-card">🔄 إجمالي المرتجعات: ${totalReturnsAmount.toLocaleString()} ريال</div>
+            <div class="summary-card">🏆 صافي التعاملات: ${netTotal.toLocaleString()} ريال</div>
+        </div>
+        
+        <h3 style="margin: 15px 0;">📊 تفاصيل الأصناف</h3>
+        <table>
+            <thead><tr><th>#</th><th>اسم الصنف</th><th>الكمية الصافية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead>
+            <tbody>${itemsRows}</tbody>
+        </table>
+        
+        <div class="total">
+            🏆 الإجمالي الكلي لتعاملات "${customerName}": ${netTotal.toLocaleString()} ريال
+        </div>
+        
+        <div class="signature">
+            <div style="font-size: 18px; font-weight: bold; color: #b8860b;">د. بسام العامري</div>
+            <div style="font-size: 12px;">شكراً لثقتكم بنا</div>
+        </div>
+    </div>
+    <div class="footer">
+        تاريخ التقرير: ${now.toLocaleDateString('ar-EG')} - ${now.toLocaleTimeString('ar-EG')}
+    </div>
+</div>
+</body>
+</html>`;
+    
+    const blob = new Blob([htmlContent], { type: 'text/html' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.href = url;
+    link.download = `كشف_حساب_${customerName}_${Date.now()}.html`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    
+    showMsg(`✅ تم حفظ كشف حساب "${customerName}" بنجاح`, 'success');
+}
 </script>
 </body>
 </html>
