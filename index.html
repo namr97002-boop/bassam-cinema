@@ -4586,150 +4586,158 @@ function playWelcomeGreeting() {
     }
 
     async function showAllSalesReport() {
-        showMsg('📊 جلب جميع فواتير البيع مع تفاصيل الأصناف...', 'info');
-        
-        const sales = await loadSales();
-        let html = `<div style="text-align: center; margin-bottom: 20px;">
+    showMsg('📊 جلب جميع فواتير البيع مع تفاصيل الأصناف...', 'info');
+    
+    const sales = await loadSales();
+    let html = `<div style="text-align: center; margin-bottom: 20px;">
         <button class="btn-print-all" onclick="printAllInvoices('sales')">
-            <i class="fas fa-print"></i> 🖨️ طباعة جميع فواتير البيع (${sales.length} فاتورة)
+            <i class="fas fa-print"></i> 🖨️ طباعة جميع الفواتير (${sales.length} فاتورة)
         </button>
     </div>`;
+    
+    if (sales.length === 0) {
+        html = `<div style="text-align:center; padding:40px;">✨ لا توجد فواتير بيع بعد ✨</div>`;
+    } else {
+        let grandTotal = 0;
+        sales.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
         
-        if (sales.length === 0) {
-            html = `<div style="text-align:center; padding:40px;">✨ لا توجد فواتير بيع بعد ✨</div>`;
-        } else {
-            let grandTotal = 0;
-            sales.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        sales.forEach((sale, idx) => {
+            grandTotal += sale.total || 0;
             
-            sales.forEach((sale, idx) => {
-                grandTotal += sale.total || 0;
-                
-                let itemsTableHtml = '';
-                if (sale.items && Array.isArray(sale.items) && sale.items.length > 0) {
-                    itemsTableHtml = `
-                        <table class="invoice-items-table">
-                            <thead><tr><th>#</th><th>اسم الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead>
-                            <tbody>
-                                ${sale.items.map((item, itemIdx) => `
-                                    <tr>
-                                        <td>${itemIdx + 1}</td>
-                                        <td>${item.name || 'غير محدد'}</td>
-                                        <td>${item.quantity || 0}</td>
-                                        <td>${(item.price || 0).toLocaleString()} ريال</td>
-                                        <td>${(item.total || (item.quantity * item.price) || 0).toLocaleString()} ريال</td>
-                                    </tr>
-                                `).join('')}
-                            </tbody>
-                        </table>
-                    `;
-                } else {
-                    itemsTableHtml = `<div style="padding: 15px; text-align: center; color: #c0aa6e;">⚠️ لا توجد تفاصيل للأصناف في هذه الفاتورة</div>`;
-                }
-                
-                html += `
-                    <div class="invoice-full-card">
-                        <div class="invoice-card-header">
-                            <div class="invoice-number">🧾 فاتورة رقم ${idx + 1}</div>
-                            <div class="invoice-customer"><i class="fas fa-user-circle"></i> ${sale.customer || 'غير محدد'}</div>
-                            <div class="invoice-date-time"><i class="fas fa-calendar-alt"></i> ${sale.date || 'تاريخ غير محدد'} | <i class="fas fa-clock"></i> ${sale.time || '--:--'}</div>
-                        </div>
-                        <div style="padding: 20px;">${itemsTableHtml}</div>
-                        <div class="invoice-footer"><span class="invoice-total"><i class="fas fa-coins"></i> الإجمالي الكلي: ${(sale.total || 0).toLocaleString()} ريال</span>
-                        <button class="btn-delete-invoice" onclick="deleteInvoice('sale', ${JSON.stringify(sale).replace(/"/g, '&quot;')}, ${idx})"><i class="fas fa-trash-alt"></i> حذف</button>
-                        </div>
-                    </div>
+            let itemsTableHtml = '';
+            if (sale.items && Array.isArray(sale.items) && sale.items.length > 0) {
+                itemsTableHtml = `
+                    <table class="invoice-items-table">
+                        <thead><tr><th>#</th><th>اسم الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead>
+                        <tbody>
+                            ${sale.items.map((item, itemIdx) => `
+                                <tr>
+                                    <td>${itemIdx + 1}</td>
+                                    <td>${item.name || 'غير محدد'}</td>
+                                    <td>${item.quantity || 0}</td>
+                                    <td>${(item.price || 0).toLocaleString()} ريال}-
+                                    <td>${(item.total || (item.quantity * item.price) || 0).toLocaleString()} ريال}-
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
                 `;
-            });
+            } else {
+                itemsTableHtml = `<div style="padding: 15px; text-align: center; color: #c0aa6e;">⚠️ لا توجد تفاصيل للأصناف في هذه الفاتورة</div>`;
+            }
             
             html += `
-                <div class="grand-total-summary">
-                    <span><i class="fas fa-chart-line"></i> 🏆 إجمالي جميع المبيعات</span>
-                    <span>${grandTotal.toLocaleString()} ريال</span>
-                </div>
-                <div style="text-align: center; padding: 15px; color: #c0aa6e; font-size: 0.9rem;">
-                    <i class="fas fa-chart-bar"></i> إجمالي عدد الفواتير: ${sales.length} فاتورة
+                <div class="invoice-full-card">
+                    <div class="invoice-card-header">
+                        <div class="invoice-number">🧾 فاتورة رقم ${idx + 1}</div>
+                        <div class="invoice-customer"><i class="fas fa-user-circle"></i> ${sale.customer || 'غير محدد'}</div>
+                        <div class="invoice-date-time"><i class="fas fa-calendar-alt"></i> ${sale.date || 'تاريخ غير محدد'} | <i class="fas fa-clock"></i> ${sale.time || '--:--'}</div>
+                    </div>
+                    <div style="padding: 20px;">${itemsTableHtml}</div>
+                    <div class="invoice-footer">
+                        <span class="invoice-total"><i class="fas fa-coins"></i> الإجمالي الكلي: ${(sale.total || 0).toLocaleString()} ريال</span>
+                        <div style="display: flex; gap: 10px;">
+                            <button class="btn-delete-invoice" onclick="deleteInvoice('sale', ${JSON.stringify(sale).replace(/"/g, '&quot;')}, ${idx})"><i class="fas fa-trash-alt"></i> حذف</button>
+                            <button class="btn-delete-invoice" style="background: linear-gradient(135deg, #10b981, #059669);" onclick="saveSingleInvoice(${JSON.stringify(sale).replace(/"/g, '&quot;')}, 'sale', '${sale.customer || 'عميل'}')"><i class="fas fa-save"></i> 💾 حفظ هذه الفاتورة</button>
+                        </div>
+                    </div>
                 </div>
             `;
-        }
+        });
         
-        document.getElementById('modalTitle').innerHTML = `<i class="fas fa-chart-line"></i> 🧾 جميع فواتير البيع (مع تفاصيل الأصناف)`;
-        document.getElementById('reportData').innerHTML = html;
-        currentReportHTML = html;
-        document.getElementById('reportModal').style.display = 'flex';
+        html += `
+            <div class="grand-total-summary">
+                <span><i class="fas fa-chart-line"></i> 🏆 إجمالي جميع المبيعات</span>
+                <span>${grandTotal.toLocaleString()} ريال</span>
+            </div>
+            <div style="text-align: center; padding: 15px; color: #c0aa6e; font-size: 0.9rem;">
+                <i class="fas fa-chart-bar"></i> إجمالي عدد الفواتير: ${sales.length} فاتورة
+            </div>
+        `;
     }
+    
+    document.getElementById('modalTitle').innerHTML = `<i class="fas fa-chart-line"></i> 🧾 جميع فواتير البيع (مع تفاصيل الأصناف)`;
+    document.getElementById('reportData').innerHTML = html;
+    currentReportHTML = html;
+    document.getElementById('reportModal').style.display = 'flex';
+}
 
-    async function showAllPurchasesReport() {
-        showMsg('📦 جلب جميع فواتير الشراء مع تفاصيل الأصناف...', 'info');
-        
-        const purchases = await loadPurchases();
-   let html = `<div style="text-align: center; margin-bottom: 20px;">
+async function showAllPurchasesReport() {
+    showMsg('📦 جلب جميع فواتير الشراء مع تفاصيل الأصناف...', 'info');
+    
+    const purchases = await loadPurchases();
+    let html = `<div style="text-align: center; margin-bottom: 20px;">
         <button class="btn-print-all" onclick="printAllInvoices('purchases')">
-            <i class="fas fa-print"></i> 🖨️ طباعة جميع فواتير الشراء (${purchases.length} فاتورة)
+            <i class="fas fa-print"></i> 🖨️ طباعة جميع الفواتير (${purchases.length} فاتورة)
         </button>
     </div>`;
+    
+    if (purchases.length === 0) {
+        html = `<div style="text-align:center; padding:40px;">✨ لا توجد فواتير شراء بعد ✨</div>`;
+    } else {
+        let grandTotal = 0;
+        purchases.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
         
-        if (purchases.length === 0) {
-            html = `<div style="text-align:center; padding:40px;">✨ لا توجد فواتير شراء بعد ✨</div>`;
-        } else {
-            let grandTotal = 0;
-            purchases.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        purchases.forEach((purchase, idx) => {
+            grandTotal += purchase.total || 0;
             
-            purchases.forEach((purchase, idx) => {
-                grandTotal += purchase.total || 0;
-                
-                let itemsTableHtml = '';
-                if (purchase.items && Array.isArray(purchase.items) && purchase.items.length > 0) {
-                    itemsTableHtml = `
-                        <table class="invoice-items-table">
-                            <thead><tr><th>#</th><th>اسم الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead>
-                            <tbody>
-                                ${purchase.items.map((item, itemIdx) => `
-                                    <tr>
-                                        <td>${itemIdx + 1}</td>
-                                        <td>${item.name || 'غير محدد'}</td>
-                                        <td>${item.quantity || 0}</td>
-                                        <td>${(item.price || 0).toLocaleString()} ريال}-
-                                        <td>${(item.total || (item.quantity * item.price) || 0).toLocaleString()} ريال}-
-                                    </tr>
-                                `).join('')}
-                            </tbody>
-                        </table>
-                    `;
-                } else {
-                    itemsTableHtml = `<div style="padding: 15px; text-align: center; color: #c0aa6e;">⚠️ لا توجد تفاصيل للأصناف في هذه الفاتورة</div>`;
-                }
-                
-                html += `
-                    <div class="invoice-full-card">
-                        <div class="invoice-card-header">
-                            <div class="invoice-number">📦 فاتورة شراء رقم ${idx + 1}</div>
-                            <div class="invoice-customer"><i class="fas fa-truck"></i> ${purchase.supplier || 'غير محدد'}</div>
-                            <div class="invoice-date-time"><i class="fas fa-calendar-alt"></i> ${purchase.date || 'تاريخ غير محدد'} | <i class="fas fa-clock"></i> ${purchase.time || '--:--'}</div>
-                        </div>
-                        <div style="padding: 20px;">${itemsTableHtml}</div>
-                        <div class="invoice-footer"><span class="invoice-total"><i class="fas fa-coins"></i> الإجمالي الكلي: ${(purchase.total || 0).toLocaleString()} ريال</span>
-                        <button class="btn-delete-invoice" onclick="deleteInvoice('purchase', ${JSON.stringify(purchase).replace(/"/g, '&quot;')}, ${idx})"><i class="fas fa-trash-alt"></i> حذف</button>
-                        </div>
-                    </div>
+            let itemsTableHtml = '';
+            if (purchase.items && Array.isArray(purchase.items) && purchase.items.length > 0) {
+                itemsTableHtml = `
+                    <table class="invoice-items-table">
+                        <thead><tr><th>#</th><th>اسم الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></td></thead>
+                        <tbody>
+                            ${purchase.items.map((item, itemIdx) => `
+                                <tr>
+                                    <td>${itemIdx + 1}</td>
+                                    <td>${item.name || 'غير محدد'}</td>
+                                    <td>${item.quantity || 0}</td>
+                                    <td>${(item.price || 0).toLocaleString()} ريال}-
+                                    <td>${(item.total || (item.quantity * item.price) || 0).toLocaleString()} ريال}-
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
                 `;
-            });
+            } else {
+                itemsTableHtml = `<div style="padding: 15px; text-align: center; color: #c0aa6e;">⚠️ لا توجد تفاصيل للأصناف في هذه الفاتورة</div>`;
+            }
             
             html += `
-                <div class="grand-total-summary">
-                    <span><i class="fas fa-chart-line"></i> 🏆 إجمالي جميع المشتريات</span>
-                    <span>${grandTotal.toLocaleString()} ريال</span>
-                </div>
-                <div style="text-align: center; padding: 15px; color: #c0aa6e; font-size: 0.9rem;">
-                    <i class="fas fa-chart-bar"></i> إجمالي عدد الفواتير: ${purchases.length} فاتورة
+                <div class="invoice-full-card">
+                    <div class="invoice-card-header">
+                        <div class="invoice-number">📦 فاتورة شراء رقم ${idx + 1}</div>
+                        <div class="invoice-customer"><i class="fas fa-truck"></i> ${purchase.supplier || 'غير محدد'}</div>
+                        <div class="invoice-date-time"><i class="fas fa-calendar-alt"></i> ${purchase.date || 'تاريخ غير محدد'} | <i class="fas fa-clock"></i> ${purchase.time || '--:--'}</div>
+                    </div>
+                    <div style="padding: 20px;">${itemsTableHtml}</div>
+                    <div class="invoice-footer">
+                        <span class="invoice-total"><i class="fas fa-coins"></i> الإجمالي الكلي: ${(purchase.total || 0).toLocaleString()} ريال</span>
+                        <div style="display: flex; gap: 10px;">
+                            <button class="btn-delete-invoice" onclick="deleteInvoice('purchase', ${JSON.stringify(purchase).replace(/"/g, '&quot;')}, ${idx})"><i class="fas fa-trash-alt"></i> حذف</button>
+                            <button class="btn-delete-invoice" style="background: linear-gradient(135deg, #10b981, #059669);" onclick="saveSingleInvoice(${JSON.stringify(purchase).replace(/"/g, '&quot;')}, 'purchase', '${purchase.supplier || 'مورد'}')"><i class="fas fa-save"></i> 💾 حفظ هذه الفاتورة</button>
+                        </div>
+                    </div>
                 </div>
             `;
-        }
+        });
         
-        document.getElementById('modalTitle').innerHTML = `<i class="fas fa-chart-simple"></i> 📦 جميع فواتير الشراء (مع تفاصيل الأصناف)`;
-        document.getElementById('reportData').innerHTML = html;
-        currentReportHTML = html;
-        document.getElementById('reportModal').style.display = 'flex';
+        html += `
+            <div class="grand-total-summary">
+                <span><i class="fas fa-chart-line"></i> 🏆 إجمالي جميع المشتريات</span>
+                <span>${grandTotal.toLocaleString()} ريال</span>
+            </div>
+            <div style="text-align: center; padding: 15px; color: #c0aa6e; font-size: 0.9rem;">
+                <i class="fas fa-chart-bar"></i> إجمالي عدد الفواتير: ${purchases.length} فاتورة
+            </div>
+        `;
     }
+    
+    document.getElementById('modalTitle').innerHTML = `<i class="fas fa-chart-simple"></i> 📦 جميع فواتير الشراء (مع تفاصيل الأصناف)`;
+    document.getElementById('reportData').innerHTML = html;
+    currentReportHTML = html;
+    document.getElementById('reportModal').style.display = 'flex';
+}
 
     async function showAllCustomersTotal() {
         showMsg('📊 جلب إجمالي فواتير العملاء...', 'info');
@@ -6301,6 +6309,129 @@ async function saveAccountStatementPDF(customerName) {
     URL.revokeObjectURL(url);
     
     showMsg(`✅ تم حفظ كشف حساب "${customerName}" بنجاح`, 'success');
+}
+function saveSingleInvoice(invoice, type, personName) {
+    let modeText = '';
+    let personLabel = '';
+    let items = [];
+    let total = 0;
+    let date = '';
+    let time = '';
+    
+    if (type === 'sale') {
+        modeText = '🧾 فاتورة بيع';
+        personLabel = 'العميل';
+        items = invoice.items || [];
+        total = invoice.total || 0;
+        date = invoice.date || new Date().toLocaleDateString('en-CA');
+        time = invoice.time || new Date().toLocaleTimeString('ar-YE', { hour12: false });
+    } else if (type === 'purchase') {
+        modeText = '📦 فاتورة شراء';
+        personLabel = 'المورد';
+        items = invoice.items || [];
+        total = invoice.total || 0;
+        date = invoice.date || new Date().toLocaleDateString('en-CA');
+        time = invoice.time || new Date().toLocaleTimeString('ar-YE', { hour12: false });
+    } else if (type === 'return') {
+        modeText = '🔄 سند مرتجع';
+        personLabel = 'العميل';
+        items = invoice.items || [];
+        total = invoice.totalReturnAmount || 0;
+        date = invoice.returnDate || new Date().toLocaleDateString('en-CA');
+        time = invoice.returnTime || new Date().toLocaleTimeString('ar-YE', { hour12: false });
+    }
+    
+    let itemsRows = '';
+    items.forEach((item, idx) => {
+        const itemTotal = item.total || (item.quantity * item.price) || 0;
+        itemsRows += `
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #d4af37; text-align: center;">${idx + 1}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #d4af37; text-align: center;">${item.name || 'غير محدد'}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #d4af37; text-align: center;">${item.quantity || 0}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #d4af37; text-align: center;">${(item.price || 0).toLocaleString()} ريال</td>
+                <td style="padding: 10px; border-bottom: 1px solid #d4af37; text-align: center; color: #d4af37; font-weight: bold;">${itemTotal.toLocaleString()} ريال</td>
+             </tr>
+        `;
+    });
+    
+    const invoiceHTML = `<!DOCTYPE html>
+<html dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>${modeText}_${personName}_${Date.now()}</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+    body { background: white; padding: 30px; }
+    .invoice { max-width: 900px; margin: 0 auto; background: white; border-radius: 30px; overflow: hidden; border: 2px solid #d4af37; }
+    .header { background: linear-gradient(135deg, #0a0a0f, #1a1a2e); padding: 25px; text-align: center; border-bottom: 3px solid #d4af37; }
+    .header h1 { font-size: 28px; color: #d4af37; }
+    .header p { color: #c0aa6e; }
+    .logos { display: flex; justify-content: space-between; align-items: center; padding: 20px; background: #f9f5e6; border-bottom: 1px solid #d4af37; }
+    .logo { width: 70px; height: 70px; background: linear-gradient(135deg, #d4af37, #b8860b); border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 30px; color: white; }
+    .logo-img { width: 70px; height: 70px; border-radius: 15px; border: 2px solid #d4af37; object-fit: cover; }
+    .details { padding: 25px; background: white; }
+    .detail-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #e0e0e0; }
+    .detail-label { font-weight: 800; color: #b8860b; }
+    .detail-value { font-weight: 600; color: #333; }
+    .items-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+    .items-table th { background: linear-gradient(135deg, #d4af37, #b8860b); color: white; padding: 12px; text-align: center; }
+    .items-table td { padding: 10px; text-align: center; border-bottom: 1px solid #f0e6c5; color: #333; }
+    .total { background: linear-gradient(135deg, rgba(212,175,55,0.15), rgba(184,134,11,0.08)); padding: 20px; text-align: center; border-top: 2px solid #d4af37; }
+    .total h2 { font-size: 28px; color: #b8860b; }
+    .signature { padding: 20px; text-align: center; border-top: 1px dashed #d4af37; background: #fef9e6; }
+    .signature .doctor { font-size: 22px; font-weight: 900; color: #b8860b; }
+    .signature .thanks { color: #d4af37; font-size: 13px; margin-top: 8px; }
+    .footer { background: #0a0a0f; color: #c0aa6e; padding: 12px; text-align: center; font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="invoice">
+    <div class="header">
+        <h1><i class="fas fa-star-of-life"></i> د. بسام العامري</h1>
+        <p>الشركة الدوائية الحديثة</p>
+    </div>
+    <div class="logos">
+        <div class="logo"><i class="fas fa-file-invoice"></i></div>
+        <img src="https://i.postimg.cc/q7FJkFcH/trashed-1778354002-images.jpg" class="logo-img" alt="شعار الدكتور">
+        <div class="logo"><i class="fas fa-stethoscope"></i></div>
+    </div>
+    <div class="details">
+        <div class="detail-row"><span class="detail-label">📄 نوع الفاتورة:</span><span class="detail-value">${modeText}</span></div>
+        <div class="detail-row"><span class="detail-label">👤 ${personLabel}:</span><span class="detail-value">${personName}</span></div>
+        <div class="detail-row"><span class="detail-label">📅 التاريخ:</span><span class="detail-value">${date}</span></div>
+        <div class="detail-row"><span class="detail-label">⏰ الوقت:</span><span class="detail-value">${time}</span></div>
+        <div class="detail-row"><span class="detail-label">🆔 رقم الفاتورة:</span><span class="detail-value">#${(invoice.timestamp || Date.now()).toString().slice(-8)}</span></div>
+    </div>
+    <table class="items-table">
+        <thead>
+            <tr><th>#</th><th>اسم الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>
+        </thead>
+        <tbody>${itemsRows}</tbody>
+    </table>
+    <div class="total"><h2>💰 الإجمالي الكلي: ${total.toLocaleString()} ريال</h2></div>
+    <div class="signature">
+        <div class="doctor"><i class="fas fa-signature"></i> د. بسام العامري</div>
+        <div class="thanks">شكراً لتعاملكم معنا</div>
+    </div>
+    <div class="footer">هذه فاتورة رسمية معتمدة من الشركة الدوائية الحديثة</div>
+</div>
+</body>
+</html>`;
+    
+    const blob = new Blob([invoiceHTML], { type: 'text/html' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.href = url;
+    link.download = `${modeText}_${personName}_${Date.now()}.html`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    
+    showMsg(`✅ تم حفظ ${modeText} للـ ${personName} بنجاح`, 'success');
 }
 </script>
 </body>
