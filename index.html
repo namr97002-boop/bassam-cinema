@@ -4774,6 +4774,50 @@ function addItemRow() {
     .signature .doctor { font-size: 22px; font-weight: 900; color: #b8860b; }
     .signature .thanks { color: #d4af37; font-size: 13px; margin-top: 8px; }
     .footer { background: #0a0a0f; color: #c0aa6e; padding: 12px; text-align: center; font-size: 11px; }
+    /* ===== إيقاف الوميض والتوهج المستمر بعد الدخول ===== */
+body,
+body.theme-light {
+    animation: none !important;
+}
+
+.header h1,
+body.theme-light .header h1 {
+    animation: none !important;
+    text-shadow: 0 0 12px rgba(255, 215, 0, 0.35) !important;
+}
+
+.header::before {
+    animation: none !important;
+    opacity: 0.35 !important;
+}
+
+.total-val,
+body.theme-light .total-val {
+    animation: none !important;
+    filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.3)) !important;
+}
+
+.btn-print-advanced {
+    animation: none !important;
+}
+
+#loginScreen,
+#loginScreen::before,
+#loginScreen::after,
+#loginScreen #loginBtn,
+#loginScreen .date-display::before,
+#loginScreen .particle {
+    animation: none !important;
+}
+
+#loginScreen #loginBtn {
+    background: linear-gradient(125deg, #d4af37, #ffd700) !important;
+    background-size: 100% 100% !important;
+}
+
+#loginScreen .particle {
+    display: none !important;
+}
 </style>
 </head>
 <body>
