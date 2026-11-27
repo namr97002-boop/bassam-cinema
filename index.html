@@ -4774,49 +4774,50 @@ function addItemRow() {
     .signature .doctor { font-size: 22px; font-weight: 900; color: #b8860b; }
     .signature .thanks { color: #d4af37; font-size: 13px; margin-top: 8px; }
     .footer { background: #0a0a0f; color: #c0aa6e; padding: 12px; text-align: center; font-size: 11px; }
-    /* ===== إيقاف الوميض والتوهج المستمر بعد الدخول ===== */
-body,
-body.theme-light {
-    animation: none !important;
-}
+/* ===== إصلاح الوميض على أندرويد الحديث ===== */
+@media (max-width: 768px) {
+    /* 1. إلغاء backdrop-filter (السبب الأول للوميض) */
+    .main-card,
+    #loginScreen,
+    .inventory-card,
+    .button-grid-container,
+    .connection-status-fixed,
+    .search-results,
+    .delete-menu {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
 
-.header h1,
-body.theme-light .header h1 {
-    animation: none !important;
-    text-shadow: 0 0 12px rgba(255, 215, 0, 0.35) !important;
-}
+    /* 2. خلفية ثابتة بدون animation */
+    body {
+        animation: none !important;
+        background: #0a0a0f !important;
+        background-image: none !important;
+    }
 
-.header::before {
-    animation: none !important;
-    opacity: 0.35 !important;
-}
+    /* 3. إيقاف نبض العنوان والمبلغ واستبداله بتوهج ثابت */
+    .header h1,
+    .total-val {
+        animation: none !important;
+        filter: none !important;
+        text-shadow: 0 0 12px rgba(255,215,0,0.4) !important;
+    }
 
-.total-val,
-body.theme-light .total-val {
-    animation: none !important;
-    filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.3)) !important;
-}
+    /* 4. إخفاء التوهج الدوار خلف الهيدر */
+    .header::before {
+        display: none !important;
+    }
 
-.btn-print-advanced {
-    animation: none !important;
-}
+    /* 5. تخفيف الظلال الكبيرة */
+    .main-card {
+        box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important;
+    }
 
-#loginScreen,
-#loginScreen::before,
-#loginScreen::after,
-#loginScreen #loginBtn,
-#loginScreen .date-display::before,
-#loginScreen .particle {
-    animation: none !important;
-}
-
-#loginScreen #loginBtn {
-    background: linear-gradient(125deg, #d4af37, #ffd700) !important;
-    background-size: 100% 100% !important;
-}
-
-#loginScreen .particle {
-    display: none !important;
+    /* 6. منع إعادة رسم العناصر الثابتة */
+    .connection-status-fixed,
+    .pending-badge {
+        will-change: auto !important;
+    }
 }
 </style>
 </head>
