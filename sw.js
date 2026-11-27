@@ -1,4 +1,4 @@
-const CACHE_NAME = "pharma-system-v5";
+const CACHE_NAME = "pharma-system-v6";
 const urlsToCache = [
   "./",
   "./index.html",
