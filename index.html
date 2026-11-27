@@ -4774,46 +4774,97 @@ function addItemRow() {
     .signature .doctor { font-size: 22px; font-weight: 900; color: #b8860b; }
     .signature .thanks { color: #d4af37; font-size: 13px; margin-top: 8px; }
     .footer { background: #0a0a0f; color: #c0aa6e; padding: 12px; text-align: center; font-size: 11px; }
-/* ===== إصلاح الوميض على أندرويد الحديث ===== */
+/* ============================================================
+   ===== إصلاح شامل للوميض على أندرويد =====
+   ============================================================ */
 @media (max-width: 768px) {
-    /* 1. إلغاء backdrop-filter (السبب الأول للوميض) */
-    .main-card,
-    #loginScreen,
-    .inventory-card,
-    .button-grid-container,
-    .connection-status-fixed,
-    .search-results,
-    .delete-menu {
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
-    }
 
-    /* 2. خلفية ثابتة بدون animation */
-    body {
+    /* 1. إيقاف خلفية الـ body المتحركة */
+    body,
+    body.theme-light {
         animation: none !important;
         background: #0a0a0f !important;
         background-image: none !important;
     }
 
-    /* 3. إيقاف نبض العنوان والمبلغ واستبداله بتوهج ثابت */
+    /* 2. إيقاف حركة شاشة الدخول بالكامل (السبب الأكبر) */
+    #loginScreen {
+        animation: none !important;
+        transform: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+    #loginScreen::before,
+    #loginScreen::after {
+        animation: none !important;
+    }
+
+    /* 3. إلغاء كل backdrop-filter */
+    .main-card,
+    .inventory-card,
+    .button-grid-container,
+    .grid-btn,
+    .connection-status-fixed,
+    .search-results,
+    .delete-menu,
+    .date-display,
+    .stat-quick-card,
+    .report-modal,
+    .add-modal,
+    .return-modal,
+    .password-modal {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+
+    /* 4. إيقاف نبض العنوان والزر والتوهجات */
     .header h1,
-    .total-val {
+    .header::before,
+    .total-val,
+    #loginScreen .logo-section h1,
+    #loginScreen #loginBtn,
+    #loginScreen #loginBtn::before,
+    #loginScreen .date-display::before,
+    .btn-print-advanced {
         animation: none !important;
         filter: none !important;
+    }
+
+    /* 5. استبدال التوهج بظل ثابت خفيف */
+    .header h1 {
         text-shadow: 0 0 12px rgba(255,215,0,0.4) !important;
     }
-
-    /* 4. إخفاء التوهج الدوار خلف الهيدر */
-    .header::before {
-        display: none !important;
+    .total-val {
+        text-shadow: 0 0 10px rgba(255,215,0,0.4) !important;
+    }
+    #loginScreen .logo-section h1 {
+        text-shadow: 0 0 15px rgba(212,175,55,0.35) !important;
     }
 
-    /* 5. تخفيف الظلال الكبيرة */
+    /* 6. تخفيف الظلال الكبيرة */
     .main-card {
         box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important;
     }
+    #loginScreen {
+        box-shadow: 0 4px 20px rgba(0,0,0,0.5) !important;
+    }
 
-    /* 6. منع إعادة رسم العناصر الثابتة */
+    /* 7. إيقاف حركات hover المكلفة (الموبايل مفيهوش hover أصلاً) */
+    .grid-btn:hover,
+    .main-card:hover,
+    .invoice-full-card:hover,
+    .stock-item:hover,
+    .customer-total-row:hover,
+    .stats-rank:hover,
+    .search-result-item:hover {
+        transform: none !important;
+    }
+    .grid-btn::before,
+    .cinema-btn::before {
+        display: none !important;
+    }
+
+    /* 8. منع إعادة الرسم غير الضرورية */
     .connection-status-fixed,
     .pending-badge {
         will-change: auto !important;
